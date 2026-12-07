@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+target/
+range/out/
+*.log
+*.audit.jsonl
+.DS_Store
+.env
+.env.*
