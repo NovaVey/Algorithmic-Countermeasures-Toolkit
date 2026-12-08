@@ -1,0 +1,55 @@
+# Countermeasures policy: versioned, declarative, tested.
+#
+# Semantics (see packages/core/src/engine.ts):
+#   * A signal's weighted score is `score * weights[module]` (unlisted modules weigh 1).
+#   * A rule selects the signals matching `module` / `kind` / `severity` / `severity_gte`.
+#     `score_gte` compares the combined weighted score of the signals the rule selected.
+#   * The action is the strictest `then` among the rules that fired, never below `default`.
+#   * Rules run in the policy `mode` unless they set their own: promote one rule to
+#     `enforce` once its shadow-mode false-positive rate is acceptable.
+#   * Unknown keys are errors, so a typo can't silently widen a rule.
+version: "2026-12-07.1"
+mode: shadow # shadow | enforce
+combine: max-weighted # max-weighted | sum-capped
+
+weights:
+  agent: 1.0
+  abuse: 0.8
+  complexity: 0.9
+  adversarial_ml: 0.7
+  privacy: 0.3
+
+rules:
+  - id: critical-block
+    when: { severity: critical }
+    then: block
+
+  # A request that is expensive to analyse is an attack on the analyser too: block.
+  - id: complexity-high-block
+    when: { module: complexity, severity_gte: high }
+    then: block
+
+  - id: abuse-pow-failed-block
+    when: { module: abuse, kind: pow_failed }
+    then: block
+
+  - id: abuse-pow-required-challenge
+    when: { module: abuse, kind: pow_required }
+    then: challenge
+
+  # Needs a raw score of 1.0 (0.8 weight x 1.0): sustained abuse, not a single burst.
+  - id: abuse-persistent-challenge
+    when: { module: abuse, score_gte: 0.8 }
+    then: challenge
+
+  - id: any-throttle
+    when: { score_gte: 0.5 }
+    then: throttle
+
+default: allow
+
+# How long callers should keep applying a decision to its subject.
+ttl:
+  throttle: 30
+  challenge: 120
+  block: 300
