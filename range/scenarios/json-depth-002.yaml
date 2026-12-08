@@ -1,0 +1,15 @@
+# The same attack in objects, which also allocate a property table per level.
+id: json-depth-002
+title: Five-thousand-level nested object
+module_target: complexity
+technique: algorithmic-complexity/json-depth-bomb
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+  - { source: mitre-atlas, id: AML.T0029 }
+setup: { endpoint: /ingest, config: default }
+attack:
+  - send: { path: /ingest, body_gen: { kind: nested_object, depth: 5000, key: a } }
+expect:
+  caught_by: [complexity]
+  min_action: block
+  max_latency_ms: 250

@@ -2,9 +2,34 @@
   "schema": 1,
   "cells": [
     {
+      "technique": "algorithmic-complexity/json-depth-bomb",
+      "module": "complexity",
+      "result": "caught"
+    },
+    {
+      "technique": "algorithmic-complexity/large-container",
+      "module": "complexity",
+      "result": "caught"
+    },
+    {
       "technique": "algorithmic-complexity/regex-backtracking",
       "module": "complexity",
-      "result": "missed"
+      "result": "caught"
+    },
+    {
+      "technique": "resource-exhaustion/content-length-mismatch",
+      "module": "complexity",
+      "result": "caught"
+    },
+    {
+      "technique": "resource-exhaustion/cpu-budget",
+      "module": "complexity",
+      "result": "caught"
+    },
+    {
+      "technique": "resource-exhaustion/oversized-body",
+      "module": "complexity",
+      "result": "caught"
     }
   ]
 }

@@ -32,6 +32,13 @@ export interface RangeRequest {
 /** A module under test, together with how to wire and tear it down. */
 export interface RangeModule {
   registration: Registration<RangeRequest, unknown>;
+  /**
+   * Start workers and the like. The first request is not sent until this
+   * resolves: a module that is still warming up would make the scenario measure
+   * its start-up time instead of its behaviour, as a service that starts
+   * serving before its workers are up would.
+   */
+  ready?(): Promise<void> | void;
   /** Release workers, timers and the like. Called once the scenario is over. */
   dispose?(): Promise<void> | void;
 }
@@ -89,6 +96,11 @@ export class RangeTarget {
   /** Names of the modules wired into this target. */
   registered(): string[] {
     return this.engine.registry.names();
+  }
+
+  /** Wait for every module to be ready to serve. Rejects if any cannot start. */
+  async ready(): Promise<void> {
+    await Promise.all(this.modules.map(async (module) => module.ready?.()));
   }
 
   async send(init: SendInit): Promise<Observation> {

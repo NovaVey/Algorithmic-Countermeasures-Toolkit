@@ -1,0 +1,16 @@
+# Ten thousand and one distinct keys: what fills a hash table, and what a
+# colliding-key attack needs room for.
+id: container-bomb-002
+title: Object one member over the limit
+module_target: complexity
+technique: algorithmic-complexity/large-container
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+  - { source: mitre-atlas, id: AML.T0029 }
+setup: { endpoint: /ingest, config: default }
+attack:
+  - send: { path: /ingest, body_gen: { kind: big_object, keys: 10001 } }
+expect:
+  caught_by: [complexity]
+  min_action: block
+  max_latency_ms: 250

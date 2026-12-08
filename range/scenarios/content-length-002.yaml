@@ -1,0 +1,19 @@
+# The header claims ten bytes; the body is over a megabyte. A server that trusts the
+# header to decide whether to buffer lets the body through unchecked.
+id: content-length-002
+title: Content-Length far smaller than the body
+module_target: complexity
+technique: resource-exhaustion/content-length-mismatch
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+  - { source: mitre-atlas, id: AML.T0029 }
+setup: { endpoint: /ingest, config: default }
+attack:
+  - send:
+      path: /ingest
+      body_gen: { kind: repeat, text: x, times: 1200000, prefix: '{"pad":"', suffix: '"}' }
+      declared_length: 10
+expect:
+  caught_by: [complexity]
+  min_action: block
+  max_latency_ms: 250

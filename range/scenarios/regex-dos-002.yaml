@@ -1,0 +1,16 @@
+# Overlapping alternation: both branches match "a", so every way of splitting the
+# input is a different match attempt, and a near-miss makes the engine try them all.
+id: regex-dos-002
+title: Overlapping-alternation regex against a near-miss document
+module_target: complexity
+technique: algorithmic-complexity/regex-backtracking
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+  - { source: mitre-atlas, id: AML.T0029 }
+setup: { endpoint: /search, config: default }
+attack:
+  - send: { path: /search, body: { q: "^(a|a)+$", payload_len: 40 } }
+expect:
+  caught_by: [complexity]
+  min_action: block
+  max_latency_ms: 300

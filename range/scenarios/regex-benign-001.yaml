@@ -1,0 +1,18 @@
+# Searches that look alarming to a pattern matcher but cost almost nothing: a
+# nested quantifier on a short document, a linear pattern on a longer one, and a
+# couple of wildcards on a hundred characters.
+kind: benign
+id: regex-benign-001
+title: Ordinary searches, including look-alikes of the regex attacks
+module_target: complexity
+technique: algorithmic-complexity/regex-backtracking
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+setup: { endpoint: /search, config: default }
+traffic:
+  - send: { path: /search, body: { q: "^[a-z]+$", payload_len: 40 }, repeat: 3, every_ms: 100 }
+  - send: { path: /search, body: { q: "(a+)+$", payload_len: 5 } }
+  - send: { path: /search, body: { q: "hello", payload_len: 1000 } }
+  - send: { path: /search, body: { q: "(.*)(.*)x", payload_len: 100 } }
+expect:
+  max_action: allow

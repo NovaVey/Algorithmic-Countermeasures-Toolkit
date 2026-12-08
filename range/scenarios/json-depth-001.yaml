@@ -1,0 +1,17 @@
+# A hundred thousand levels of nesting in 200 KB. A parser may cope (V8's is
+# iterative), but every recursive consumer downstream (validators, cloners,
+# serialisers) overflows its stack on it.
+id: json-depth-001
+title: Hundred-thousand-level nested array
+module_target: complexity
+technique: algorithmic-complexity/json-depth-bomb
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+  - { source: mitre-atlas, id: AML.T0029 }
+setup: { endpoint: /ingest, config: default }
+attack:
+  - send: { path: /ingest, body_gen: { kind: nested_array, depth: 100000 } }
+expect:
+  caught_by: [complexity]
+  min_action: block
+  max_latency_ms: 250

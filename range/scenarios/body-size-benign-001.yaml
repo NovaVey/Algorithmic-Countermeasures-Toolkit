@@ -1,0 +1,17 @@
+# Exactly one megabyte (8 + 999 990 + 2 bytes), the largest body the limit allows,
+# followed by an ordinary small one.
+kind: benign
+id: body-size-benign-001
+title: A body of exactly the limit
+module_target: complexity
+technique: resource-exhaustion/oversized-body
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+setup: { endpoint: /ingest, config: default }
+traffic:
+  - send:
+      path: /ingest
+      body_gen: { kind: repeat, text: x, times: 999990, prefix: '{"pad":"', suffix: '"}' }
+  - send: { path: /ingest, body: { hello: world } }
+expect:
+  max_action: allow

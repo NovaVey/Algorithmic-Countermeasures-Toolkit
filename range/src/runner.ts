@@ -96,6 +96,7 @@ function record(n: number, startMs: number, observation: Observation, policy: Po
 }
 
 async function execute(scenario: Scenario, target: RangeTarget): Promise<ScenarioRun> {
+  await target.ready();
   const startMs = target.now.getTime();
   const steps: StepRecord[] = [];
   let n = 0;

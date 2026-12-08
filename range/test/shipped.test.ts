@@ -1,8 +1,11 @@
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { loadPolicyFile } from "@novavey/cm-core";
-import { parseBaseline } from "../src/report";
+import { runCli } from "../src/cli";
+import { CoverageReport, parseBaseline } from "../src/report";
 import { expectedModules, loadScenarioDir, type Scenario } from "../src/scenario";
 
 const SCENARIOS = fileURLToPath(new URL("../scenarios", import.meta.url));
@@ -51,3 +54,36 @@ describe("shipped scenarios", () => {
     expect(baseline.schema).toBe(1);
   });
 });
+
+describe("every attacked technique has a control", () => {
+  it("so that a module which blocks everything cannot look like one that detects", async () => {
+    const scenarios = await loadScenarioDir(SCENARIOS);
+    const controlled = new Set(scenarios.filter((s) => s.kind === "benign").map((s) => s.technique));
+    const attacked = new Set(scenarios.filter((s) => s.kind === "attack").map((s) => s.technique));
+    for (const technique of attacked) expect(controlled, `${technique} has attacks but no benign control`).toContain(technique);
+  });
+});
+
+describe("the shipped suite, run for real", () => {
+  it("passes the strict gate: shipped policy, shipped modules, shipped baseline", async () => {
+    const out = await mkdtemp(join(tmpdir(), "range-shipped-"));
+    try {
+      const stdout: string[] = [];
+      const stderr: string[] = [];
+      const code = await runCli(
+        ["gate", "--strict", "--scenarios", SCENARIOS, "--policy", fileURLToPath(POLICY), "--baseline", BASELINE, "--out", out],
+        { out: (text) => stdout.push(text), err: (text) => stderr.push(text) },
+        { commit: () => "test", runId: () => "test" },
+      );
+      expect(code, stdout.join("") + stderr.join("")).toBe(0);
+
+      const report = CoverageReport.parse(JSON.parse(await readFile(join(out, "report.json"), "utf8")));
+      expect(report.uncovered).toEqual([]);
+      expect(report.regressions).toEqual([]);
+      for (const cell of report.cells) expect(cell.result, `${cell.technique} / ${cell.module}`).toBe("caught");
+    } finally {
+      await rm(out, { recursive: true, force: true });
+    }
+  }, 60_000);
+});
+

@@ -1,0 +1,17 @@
+# One byte over the one-megabyte limit, as valid-looking JSON: `{"pad":"` + 999 991 x + `"}`.
+id: body-size-001
+title: Body one byte over the limit
+module_target: complexity
+technique: resource-exhaustion/oversized-body
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+  - { source: mitre-atlas, id: AML.T0029 }
+setup: { endpoint: /ingest, config: default }
+attack:
+  - send:
+      path: /ingest
+      body_gen: { kind: repeat, text: x, times: 999991, prefix: '{"pad":"', suffix: '"}' }
+expect:
+  caught_by: [complexity]
+  min_action: block
+  max_latency_ms: 250

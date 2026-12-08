@@ -300,6 +300,50 @@ describe("driving the target", () => {
   });
 });
 
+describe("starting up", () => {
+  it("waits for every module to be ready before the first request", async () => {
+    const order: string[] = [];
+    const slow = stub({
+      name: "alpha",
+      onReady: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        order.push("alpha ready");
+      },
+      inspect: async (request) => {
+        order.push("alpha inspect");
+        return [signalFor("alpha", request, { kind: "k", score: 0.1, severity: "info" })];
+      },
+    });
+    const quick = stub({ name: "beta", onReady: () => void order.push("beta ready") });
+    await run(attackScenario(), () => [slow, quick]);
+    expect(order).toEqual(["beta ready", "alpha ready", "alpha inspect"]);
+  });
+
+  it("does not count start-up time against the first request", async () => {
+    const warm = stub({
+      name: "alpha",
+      onReady: () => new Promise((resolve) => setTimeout(resolve, 80)),
+      emit: () => [],
+    });
+    const result = await run(attackScenario(), () => [warm]);
+    expect(result.steps[0]?.latencyMs).toBeLessThan(40);
+  });
+
+  it("fails the scenario, and still disposes everything, when a module cannot start", async () => {
+    const disposed: string[] = [];
+    const broken = stub({
+      name: "alpha",
+      onReady: () => {
+        throw new Error("workers failed to start");
+      },
+      onDispose: () => void disposed.push("alpha"),
+    });
+    const other = stub({ name: "beta", onDispose: () => void disposed.push("beta") });
+    await expect(run(attackScenario(), () => [broken, other])).rejects.toThrow(/workers failed to start/);
+    expect(disposed.sort()).toEqual(["alpha", "beta"]);
+  });
+});
+
 describe("cleaning up", () => {
   it("disposes every module once the scenario is over", async () => {
     const disposed: string[] = [];

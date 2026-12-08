@@ -44,6 +44,7 @@ export interface StubOptions {
   /** Only run for requests this accepts (otherwise `toCtx` returns undefined). */
   accepts?: (request: RangeRequest) => boolean;
   budgetMs?: number;
+  onReady?: () => void | Promise<void>;
   onDispose?: () => void | Promise<void>;
   onMitigate?: (request: RangeRequest) => void;
 }
@@ -84,6 +85,7 @@ export function stub(options: StubOptions): RangeModule {
       toCtx: (request) => (options.accepts && !options.accepts(request) ? undefined : request),
       ...(options.budgetMs !== undefined ? { budgetMs: options.budgetMs } : {}),
     },
+    ...(options.onReady ? { ready: options.onReady } : {}),
     ...(options.onDispose ? { dispose: options.onDispose } : {}),
   };
 }

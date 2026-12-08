@@ -50,6 +50,14 @@ export const BodyGen = z.discriminatedUnion("kind", [
       item: Scalar.default("0"),
     })
     .strict(),
+  /** `{"k0":0,"k1":0, ... }` with `keys` distinct members: what fills a hash table. */
+  z
+    .object({
+      kind: z.literal("big_object"),
+      keys: z.number().int().min(0).max(MAX_GENERATED_LENGTH),
+      value: Scalar.default("0"),
+    })
+    .strict(),
   /** `prefix` + `text` repeated `times` + `suffix`, for oversized bodies of any shape. */
   z
     .object({
@@ -63,6 +71,19 @@ export const BodyGen = z.discriminatedUnion("kind", [
 ]);
 export type BodyGen = z.infer<typeof BodyGen>;
 
+/** How many decimal digits the integers 0 .. count-1 have between them. */
+function digitsBelow(count: number): number {
+  let total = 0;
+  let start = 0;
+  let end = 10;
+  for (let width = 1; start < count; width += 1) {
+    total += (Math.min(count, end) - start) * width;
+    start = end;
+    end *= 10;
+  }
+  return total;
+}
+
 /** Length of the body `generateBody` would build, computed without building it. */
 export function generatedLength(gen: BodyGen): number {
   switch (gen.kind) {
@@ -72,9 +93,24 @@ export function generatedLength(gen: BodyGen): number {
       return gen.depth * (gen.key.length + 4) + 4 + gen.depth; // `{"k":` per level, `null`, `}` per level
     case "big_array":
       return gen.length === 0 ? 2 : 2 + gen.length * gen.item.length + (gen.length - 1);
+    case "big_object":
+      // `"k` + digits + `":` + value per member, a comma between members, and the braces.
+      return gen.keys === 0 ? 2 : 2 + gen.keys * (4 + gen.value.length) + digitsBelow(gen.keys) + (gen.keys - 1);
     case "repeat":
       return gen.prefix.length + gen.text.length * gen.times + gen.suffix.length;
   }
+}
+
+/** `count` comma-separated pieces, joined in chunks so a few million of them do not need a few million live strings. */
+function joined(count: number, piece: (i: number) => string): string {
+  const CHUNK = 4_096;
+  const chunks: string[] = [];
+  for (let start = 0; start < count; start += CHUNK) {
+    const parts: string[] = [];
+    for (let i = start; i < Math.min(count, start + CHUNK); i += 1) parts.push(piece(i));
+    chunks.push(parts.join(","));
+  }
+  return chunks.join(",");
 }
 
 export function generateBody(gen: BodyGen): string {
@@ -89,6 +125,8 @@ export function generateBody(gen: BodyGen): string {
       return `{"${gen.key}":`.repeat(gen.depth) + "null" + "}".repeat(gen.depth);
     case "big_array":
       return gen.length === 0 ? "[]" : `[${`${gen.item},`.repeat(gen.length - 1)}${gen.item}]`;
+    case "big_object":
+      return gen.keys === 0 ? "{}" : `{${joined(gen.keys, (i) => `"k${i}":${gen.value}`)}}`;
     case "repeat":
       return gen.prefix + gen.text.repeat(gen.times) + gen.suffix;
   }
