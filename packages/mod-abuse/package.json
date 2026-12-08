@@ -1,0 +1,14 @@
+{
+  "name": "@novavey/cm-mod-abuse",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Anti-abuse countermeasures: token-bucket rate limits, EWMA burst detection, a stateless proof-of-work challenge and a penalty box.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@novavey/cm-contracts": "workspace:*",
+    "zod": "^3.25.76"
+  }
+}

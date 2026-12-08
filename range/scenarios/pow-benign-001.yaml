@@ -1,0 +1,17 @@
+# A client with a retry loop gone wrong sends 300 requests in a second and a half.
+# It is refused, and then challenged. It does what it is asked: solves the proof,
+# and carries on. Nothing here deserves more than a challenge, and once it has
+# paid, nothing deserves even that (see range/test/abuse.test.ts, which checks the
+# requests after the proof are served).
+kind: benign
+id: pow-benign-001
+title: A runaway client is challenged, solves the proof, and carries on
+module_target: abuse
+technique: defense-evasion/proof-of-work-forgery
+setup: { endpoint: /ingest, config: default }
+traffic:
+  - send: { path: /ingest, from: 192.0.2.77, body: { event: retry }, repeat: 300, every_ms: 5 }
+  - send: { path: /ingest, from: 192.0.2.77, body: { event: retry }, pow: solve }
+  - send: { path: /ingest, from: 192.0.2.77, body: { event: retry }, repeat: 20, every_ms: 5 }
+expect:
+  max_action: challenge

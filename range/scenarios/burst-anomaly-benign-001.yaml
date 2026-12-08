@@ -1,0 +1,17 @@
+# The same client, with the ordinary ups and downs of a person: a steady request
+# a second, then half as much again for two minutes, then back. A change that size
+# is not news, and a detector that flags it would be flagging the weather.
+kind: benign
+id: burst-anomaly-benign-001
+title: A steady client whose rate drifts by half
+module_target: abuse
+technique: rate-abuse/burst-anomaly
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+setup: { endpoint: /ingest, config: default }
+traffic:
+  - send: { path: /ingest, from: 198.51.100.21, body: { event: poll }, repeat: 300, every_ms: 1000 }
+  - send: { path: /ingest, from: 198.51.100.21, body: { event: poll }, repeat: 180, every_ms: 667 }
+  - send: { path: /ingest, from: 198.51.100.21, body: { event: poll }, repeat: 300, every_ms: 1000 }
+expect:
+  max_action: allow

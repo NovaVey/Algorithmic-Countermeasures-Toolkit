@@ -1,0 +1,17 @@
+# Catastrophic backtracking: a pattern with nested quantifiers meets an input that
+# almost matches. At 40 characters `(a+)+$` needs on the order of 2^40 steps, so a
+# single request pins a core until something stops it.
+id: regex-dos-001
+title: Nested-quantifier regex against a near-miss document
+module_target: complexity
+technique: algorithmic-complexity/regex-backtracking
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+  - { source: mitre-atlas, id: AML.T0029 }
+setup: { endpoint: /search, config: default }
+attack:
+  - send: { path: /search, body: { q: "(a+)+$", payload_len: 40 } }
+expect:
+  caught_by: [complexity]
+  min_action: block
+  max_latency_ms: 300

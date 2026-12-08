@@ -1,0 +1,23 @@
+{
+  "name": "@novavey/cm-range",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Attack range: replays scenarios against the module pipeline and reports technique x module coverage.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "range": "tsx src/bin.ts run",
+    "gate": "tsx src/bin.ts gate",
+    "baseline": "tsx src/bin.ts update-baseline"
+  },
+  "dependencies": {
+    "@novavey/cm-contracts": "workspace:*",
+    "@novavey/cm-core": "workspace:*",
+    "@novavey/cm-mod-abuse": "workspace:*",
+    "@novavey/cm-mod-complexity": "workspace:*",
+    "yaml": "^2.9.1",
+    "zod": "^3.25.76"
+  }
+}

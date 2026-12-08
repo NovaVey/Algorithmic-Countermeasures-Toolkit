@@ -1,0 +1,11 @@
+# A proof invented from nothing: not even the shape of a challenge.
+id: pow-forgery-002
+title: A made-up proof
+module_target: abuse
+technique: defense-evasion/proof-of-work-forgery
+setup: { endpoint: /ingest, config: default }
+attack:
+  - send: { path: /ingest, from: 203.0.113.61, body: { event: ping }, pow: { challenge: i-did-the-work-trust-me, nonce: "42" } }
+expect:
+  caught_by: [abuse]
+  min_action: block

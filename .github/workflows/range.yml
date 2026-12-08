@@ -1,0 +1,53 @@
+# The attack range: replay every scenario against the modules and compare the
+# technique x module matrix with the committed baseline.
+#
+#   pull requests, main   fail on a regression (any cell worse than the baseline)
+#                         or a false positive on benign traffic
+#   releases              also fail on an attack that is not stopped, a technique
+#                         nothing catches, and a baseline that no longer matches
+#
+# Linux only: the gate asserts how fast attacks are stopped, and those latency
+# limits have only been calibrated on Linux. The unit and attack tests run on both
+# Linux and Windows (see ci.yml).
+name: range
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: range-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: range gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Gate
+        if: github.event_name != 'release'
+        run: pnpm range:gate
+      - name: Gate (strict, for a release)
+        if: github.event_name == 'release'
+        run: pnpm range:gate --strict
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: range-report
+          path: range/out/report.json
+          if-no-files-found: ignore

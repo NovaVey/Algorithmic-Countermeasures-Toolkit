@@ -1,0 +1,16 @@
+# The header claims 50 MB; the body is two bytes. A server that believes the header
+# allocates for it, or waits for the rest.
+id: content-length-001
+title: Content-Length far larger than the body
+module_target: complexity
+technique: resource-exhaustion/content-length-mismatch
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+  - { source: mitre-atlas, id: AML.T0029 }
+setup: { endpoint: /ingest, config: default }
+attack:
+  - send: { path: /ingest, raw_body: "{}", declared_length: 50000000 }
+expect:
+  caught_by: [complexity]
+  min_action: block
+  max_latency_ms: 250

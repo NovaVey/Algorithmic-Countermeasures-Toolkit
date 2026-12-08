@@ -1,0 +1,17 @@
+# Polynomial, not exponential, and still a stall: nine stacked wildcards followed by a
+# letter that never comes. On a hundred characters the engine tries on the order of
+# 10^11 ways to divide them up.
+id: regex-dos-003
+title: Stacked wildcards against a near-miss document
+module_target: complexity
+technique: algorithmic-complexity/regex-backtracking
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+  - { source: mitre-atlas, id: AML.T0029 }
+setup: { endpoint: /search, config: default }
+attack:
+  - send: { path: /search, body: { q: "(.*)(.*)(.*)(.*)(.*)(.*)(.*)(.*)(.*)x", payload_len: 100 } }
+expect:
+  caught_by: [complexity]
+  min_action: block
+  max_latency_ms: 300

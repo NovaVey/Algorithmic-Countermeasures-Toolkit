@@ -1,0 +1,14 @@
+{
+  "name": "@novavey/cm-mod-complexity",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Complexity and resource-exhaustion countermeasures: input limits, an iterative JSON structure scanner, a worker-thread regex sandbox and seeded hashing.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@novavey/cm-contracts": "workspace:*",
+    "zod": "^3.25.76"
+  }
+}

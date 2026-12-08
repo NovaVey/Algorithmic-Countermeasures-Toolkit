@@ -1,0 +1,15 @@
+# Work that fits the allowance: well under it, and exactly at it.
+kind: benign
+id: cpu-benign-001
+title: Requests within the CPU allowance
+module_target: complexity
+technique: resource-exhaustion/cpu-budget
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+setup: { endpoint: /ingest, config: default }
+traffic:
+  - send: { path: /ingest, body: {}, cpu_ms: 12 }
+  - send: { path: /ingest, body: {}, cpu_ms: 150 }
+  - send: { path: /ingest, body: {}, cpu_ms: 200 }
+expect:
+  max_action: allow

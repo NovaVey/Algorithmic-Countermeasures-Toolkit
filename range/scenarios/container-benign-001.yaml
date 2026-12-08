@@ -1,0 +1,14 @@
+# Big but within the limits: exactly 10 000 elements, exactly 10 000 members.
+kind: benign
+id: container-benign-001
+title: Containers at the limit
+module_target: complexity
+technique: algorithmic-complexity/large-container
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+setup: { endpoint: /ingest, config: default }
+traffic:
+  - send: { path: /ingest, body_gen: { kind: big_array, length: 10000 } }
+  - send: { path: /ingest, body_gen: { kind: big_object, keys: 10000 } }
+expect:
+  max_action: allow

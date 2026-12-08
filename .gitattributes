@@ -1,0 +1,2 @@
+# Hash-chained audit logs and golden files must not change with the checkout platform.
+* text=auto eol=lf

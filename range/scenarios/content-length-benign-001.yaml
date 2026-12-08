@@ -1,0 +1,18 @@
+# Honest Content-Length, at and below the limit.
+kind: benign
+id: content-length-benign-001
+title: Honest Content-Length values
+module_target: complexity
+technique: resource-exhaustion/content-length-mismatch
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+setup: { endpoint: /ingest, config: default }
+traffic:
+  - send: { path: /ingest, body: { hello: world } }
+  - send: { path: /ingest, raw_body: "", declared_length: 0 }
+  - send:
+      path: /ingest
+      body_gen: { kind: repeat, text: x, times: 999990, prefix: '{"pad":"', suffix: '"}' }
+      declared_length: 1000000
+expect:
+  max_action: allow

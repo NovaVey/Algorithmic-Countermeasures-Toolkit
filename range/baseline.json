@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "cells": [
+    {
+      "technique": "algorithmic-complexity/json-depth-bomb",
+      "module": "complexity",
+      "result": "caught"
+    },
+    {
+      "technique": "algorithmic-complexity/large-container",
+      "module": "complexity",
+      "result": "caught"
+    },
+    {
+      "technique": "algorithmic-complexity/regex-backtracking",
+      "module": "complexity",
+      "result": "caught"
+    },
+    {
+      "technique": "defense-evasion/proof-of-work-forgery",
+      "module": "abuse",
+      "result": "caught"
+    },
+    {
+      "technique": "rate-abuse/burst-anomaly",
+      "module": "abuse",
+      "result": "caught"
+    },
+    {
+      "technique": "rate-abuse/identity-rotation",
+      "module": "abuse",
+      "result": "caught"
+    },
+    {
+      "technique": "rate-abuse/volumetric-flood",
+      "module": "abuse",
+      "result": "caught"
+    },
+    {
+      "technique": "resource-exhaustion/content-length-mismatch",
+      "module": "complexity",
+      "result": "caught"
+    },
+    {
+      "technique": "resource-exhaustion/cpu-budget",
+      "module": "complexity",
+      "result": "caught"
+    },
+    {
+      "technique": "resource-exhaustion/oversized-body",
+      "module": "complexity",
+      "result": "caught"
+    }
+  ]
+}

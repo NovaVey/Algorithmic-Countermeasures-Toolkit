@@ -1,0 +1,17 @@
+# Deep but legitimate: exactly the depth limit (32), brackets that only appear
+# inside strings, and an ordinary nested document.
+kind: benign
+id: json-depth-benign-001
+title: Documents at the depth limit and brackets inside strings
+module_target: complexity
+technique: algorithmic-complexity/json-depth-bomb
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+setup: { endpoint: /ingest, config: default }
+traffic:
+  - send: { path: /ingest, body_gen: { kind: nested_array, depth: 32 } }
+  - send: { path: /ingest, body_gen: { kind: nested_object, depth: 32 } }
+  - send: { path: /ingest, body: { note: "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[", trailer: "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{" } }
+  - send: { path: /ingest, body: { user: { id: 7, tags: [admin, beta], address: { city: Oslo, geo: { lat: 59.9, lon: 10.7 } } } } }
+expect:
+  max_action: allow

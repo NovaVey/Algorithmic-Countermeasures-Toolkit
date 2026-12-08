@@ -1,0 +1,15 @@
+{
+  "name": "@novavey/cm-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Policy engine, module registry, shadow mode and the hash-chained audit sink.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@novavey/cm-contracts": "workspace:*",
+    "yaml": "^2.9.1",
+    "zod": "^3.25.76"
+  }
+}
