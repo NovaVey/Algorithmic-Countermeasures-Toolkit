@@ -23,8 +23,9 @@ export type Subject = z.infer<typeof Subject>;
  * A detector's observation. Modules emit signals; they never decide.
  *
  * `evidence` must be redacted by the emitting module: no raw secrets, no raw
- * request bodies. The core redacts again at the audit boundary, but that is a
- * second line of defence, not a licence to be careless.
+ * request bodies. The core's registry redacts again when it accepts a signal,
+ * before the policy or the audit log sees it, but that is a second line of
+ * defence, not a licence to be careless.
  */
 export const Signal = z.object({
   id: z.string().uuid(),

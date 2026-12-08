@@ -1,1 +1,161 @@
 # Algorithmic-Countermeasures-Toolkit
+
+Small defences against attacks that exploit **algorithms and resource costs** rather than bugs: regex backtracking, parser bombs, request floods, forged proofs of work.
+
+Each defence is a **module** that only detects and reports a *signal*. A pure **policy engine** turns signals into a decision (`allow`, `throttle`, `challenge` or `block`). Every decision goes into a **hash-chained audit log**. An **attack range** replays scenarios against the modules and fails the build when coverage gets worse.
+
+> **Status: early (0.x), unreleased.** Two modules exist (`complexity` and `abuse`). The packages are private and consumed as TypeScript source. Read [What is not built](#what-is-not-built) and [What has and has not been verified](#what-has-and-has-not-been-verified) before relying on any of it.
+
+## How it fits together
+
+```text
+request ─▶ modules inspect ─▶ signals ─▶ policy decides ─▶ decision ─▶ the host applies it
+                                  └────────▶ audit log (hash-chained) ◀──┘
+
+range:  scenarios ─▶ the same pipeline ─▶ technique × module matrix ─▶ baseline gate
+```
+
+| Package | May import from this repo | What it is |
+| --- | --- | --- |
+| `packages/contracts` (`@novavey/cm-contracts`) | nothing | zod schemas for `Signal`, `Decision` and `AuditEvent`, the `CounterMeasureModule` interface, and action and severity ordering |
+| `packages/core` (`@novavey/cm-core`) | contracts | policy loader, `evaluate` and `decide` (pure), module registry, `Engine`, audit sinks, shadow-mode statistics |
+| `packages/mod-complexity` | contracts | regex sandbox, iterative JSON scanner, size and `Content-Length` limits, CPU budget, keyed hashing. [Threat model](docs/threat-models/complexity.md) |
+| `packages/mod-abuse` | contracts | token buckets per address, session and principal, burst anomaly detection, stateless proof-of-work challenges. [Threat model](docs/threat-models/abuse.md) |
+| `range` (`@novavey/cm-range`) | every package, through its entry point | scenario runner, coverage matrix, regression gate |
+
+The import rules are enforced by lint and tested ([ADR 0001](docs/adr/0001-package-layering.md)). A module sees only the contracts: never the policy, the engine or another module.
+
+## Quick start
+
+Needs Node 22.12 or later and pnpm 10 (the repo pins `pnpm@10.28.0`).
+
+```bash
+pnpm install
+pnpm check        # typecheck, lint, tests, then the range gate
+pnpm range        # print the coverage matrix; never fails on results
+pnpm range:gate   # exit 1 on a regression or a false positive
+```
+
+## Using it from a host
+
+```ts
+import { effectiveAction } from "@novavey/cm-contracts";
+import { Engine, MemoryAuditSink, loadPolicyFile, verifyChain } from "@novavey/cm-core";
+import { createAbuseModule, type AbuseCtx } from "@novavey/cm-mod-abuse";
+import { createComplexityModule, type ComplexityCtx } from "@novavey/cm-mod-complexity";
+
+interface Req {
+  ip: string;
+  body: string;
+}
+
+const complexity = createComplexityModule();
+const sink = new MemoryAuditSink();
+const engine = new Engine<Req>({ policy: await loadPolicyFile("policy.yaml"), sink });
+
+// Each module gets its own context. Annotate the return type so literals like "ip" stay literal.
+engine
+  .register({
+    module: createAbuseModule(),
+    toCtx: (req): AbuseCtx => ({ now: Date.now(), ip: req.ip }),
+  })
+  .register({
+    module: complexity,
+    toCtx: (req): ComplexityCtx => ({ now: Date.now(), subject: { type: "ip", id: req.ip }, rawBody: req.body }),
+  });
+
+// Ask before doing the work: inspect the request before parsing it.
+const { decision } = await engine.evaluate({ ip: "203.0.113.7", body: "[".repeat(100_000) });
+console.log(decision.action); // "block": what the policy decided
+console.log(decision.enforced); // false: the shipped policy is in shadow mode
+console.log(effectiveAction(decision)); // "allow": what the host should actually do
+
+console.log(verifyChain(sink.events)); // { ok: true, count: 1, headHash: "..." }
+await complexity.close(); // stops the regex workers
+```
+
+What the host has to get right is in each threat model's *What the host must do*: pass the client's real address (never a client-supplied header), pass the body before parsing it, give the module the host's clock, and apply the decision. A module cannot protect what it is not shown first.
+
+## The policy
+
+`policy.yaml` is versioned, declarative and strict: unknown keys are errors. It ships in `shadow` mode, so it **enforces nothing** until a rule or the whole policy is switched to `enforce`.
+
+| Rule | Matches | Action |
+| --- | --- | --- |
+| `critical-block` | any signal of severity `critical` | block |
+| `complexity-high-block` | `complexity`, severity `high` or above | block |
+| `abuse-pow-failed-block` | `abuse`, kind `pow_failed` | block |
+| `abuse-pow-required-challenge` | `abuse`, kind `pow_required` | challenge |
+| `abuse-persistent-challenge` | `abuse`, weighted score 0.8 or more | challenge |
+| `any-throttle` | any signals with a combined weighted score of 0.5 or more | throttle |
+
+The strictest rule that fires wins, and a request no rule matches is allowed. Shadow mode is per rule, so rules can be promoted one at a time: decisions made in shadow are audited with `enforced: false` and are never applied. [ADR 0005](docs/adr/0005-policy-semantics-and-shadow-mode.md) has the exact semantics.
+
+## The range
+
+A scenario is a YAML file: the requests an attacker sends, and what the stack must do about them. This is the plan's first one:
+
+```yaml
+id: regex-dos-001
+title: Nested-quantifier regex against a near-miss document
+module_target: complexity
+technique: algorithmic-complexity/regex-backtracking
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+  - { source: mitre-atlas, id: AML.T0029 }
+setup: { endpoint: /search, config: default }
+attack:
+  - send: { path: /search, body: { q: "(a+)+$", payload_len: 40 } }
+expect:
+  caught_by: [complexity]
+  min_action: block
+  max_latency_ms: 300
+```
+
+The shipped scenarios are in `range/scenarios/`: 18 attacks across 10 techniques, and 10 benign controls. A benign scenario (`kind: benign`) is traffic that must not be restricted beyond a stated action, which is what stops a module that blocks everything from looking good.
+
+- `pnpm range` runs every scenario and prints the technique × module matrix. It writes `range/out/report.json`.
+- `pnpm range:gate` compares the matrix with the committed `range/baseline.json` and exits 1 on any regression, any false positive on benign traffic, or a missing baseline. `pnpm range:gate --strict` also fails on an attack that is not stopped, a technique nothing catches, and a baseline that no longer matches.
+- `pnpm range:baseline` records the current matrix. It refuses to record a regression unless given `--accept-regressions`.
+
+How a cell is graded (solo attribution, what counts as a regression, why a rule left in shadow mode regresses the gate) is in [ADR 0003](docs/adr/0003-range-grading-rules.md). The scenario schema is documented in `range/src/scenario.ts`.
+
+## Adding a module
+
+A module is done when it has a detector, a mitigation and at least five attack tests.
+
+1. Create `packages/mod-<name>`. It may import `@novavey/cm-contracts` and nothing else from this repo. Lint and `tools/test/boundaries.test.ts` fail the build otherwise, including for `package.json` dependencies.
+2. **Detector.** `inspect(ctx)` returns signals built with `makeSignal`. It reports bad input as a signal and never throws for it, takes time from `ctx.now`, and keeps raw request data out of `evidence`.
+3. **Mitigation.** The engine calls `mitigate(ctx, decision)` only for enforced decisions that are not `allow`. Both shipped modules also check `decision.enforced` themselves, so a host that calls `mitigate` directly cannot make a shadow decision bite.
+4. **Attack tests.** At least five that try to defeat the module, not only to exercise it.
+5. **Threat model** in `docs/threat-models/<name>.md`: attacks, controls, what each costs the defender, what the host must do, known gaps.
+6. **Range.** Wire the module into `range/src/modules.ts`. Add a scenario for each technique and a benign control for each technique (a test enforces the control). Add a policy rule and weight. Run `pnpm range:baseline` and read the baseline diff before committing it.
+
+## What is not built
+
+The plan covers more than exists. Not built:
+
+- The Rust constant-time primitives (`ct-primitives`) and the timing-test workflow.
+- `mod-agent`: the Phase 3 adapters over the sibling repositories (attenuated-delegation-chain, control-coverage-range, principal-graph, stack-contracts, taint-tracked-tool-broker). Nothing maps this repo's `AuditEvent` onto the shared shape in stack-contracts.
+- `mod-adversarial-ml` and `mod-privacy`, with their threat models.
+- A shared store for `mod-abuse` state. It is per process ([ADR 0006](docs/adr/0006-abuse-state-is-per-process.md)).
+
+Each threat model lists its own known gaps.
+
+## What has and has not been verified
+
+- **Verified** on Linux with Node 22.23 and pnpm 10.28: typecheck, lint, the unit, property and attack tests, and the range gate, including the strict gate, which a test runs.
+- **Not run:** the GitHub workflows in `.github/workflows/`. They trigger on pull requests and on pushes to `main`, and no run has happened. A test checks their structure; nothing has executed them. They also ask for Windows and Node 24, which have not been run by anyone.
+- **Calibrated on Linux and Node 22 only:** the range's latency limits, and the timings in the threat models (they come from one machine).
+- **Pinned loosely:** GitHub Actions are pinned to major versions, not commit SHAs.
+- The test suites contain one example credential, AWS's documented placeholder key, as a redaction fixture.
+
+## Documentation
+
+- Threat models: [complexity](docs/threat-models/complexity.md), [abuse](docs/threat-models/abuse.md)
+- Decisions: [docs/adr](docs/adr/README.md)
+- Policy and its semantics: `policy.yaml`, [ADR 0005](docs/adr/0005-policy-semantics-and-shadow-mode.md)
+
+## License
+
+MIT. See [LICENSE](LICENSE).
