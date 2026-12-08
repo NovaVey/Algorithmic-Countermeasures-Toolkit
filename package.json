@@ -11,7 +11,10 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "range": "pnpm --filter @novavey/cm-range range",
+    "range:gate": "pnpm --filter @novavey/cm-range gate",
+    "range:baseline": "pnpm --filter @novavey/cm-range baseline"
   },
   "devDependencies": {
     "@types/node": "^22.19.0",

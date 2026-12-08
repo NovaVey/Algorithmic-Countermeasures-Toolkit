@@ -42,6 +42,21 @@ importers:
         specifier: ^3.25.76
         version: 3.25.76
 
+  range:
+    dependencies:
+      '@novavey/cm-contracts':
+        specifier: workspace:*
+        version: link:../packages/contracts
+      '@novavey/cm-core':
+        specifier: workspace:*
+        version: link:../packages/core
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^3.25.76
+        version: 3.25.76
+
 packages:
 
   '@esbuild/aix-ppc64@0.28.2':

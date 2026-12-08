@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "cells": [
+    {
+      "technique": "algorithmic-complexity/regex-backtracking",
+      "module": "complexity",
+      "result": "missed"
+    }
+  ]
+}
