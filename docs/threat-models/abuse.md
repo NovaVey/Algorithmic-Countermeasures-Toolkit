@@ -119,7 +119,7 @@ Each solve buys `creditPerSolve` (50) requests, so at the default the price is a
 - **The baseline cannot see slow growth.** A rate that grows more slowly than the baseline adapts is never anomalous; the buckets, which cap the absolute rate, are what bound it. A rate that jumps and **stays** is flagged for one window and then learned: that is a new normal, by definition.
 - **Slots are coarse.** A burst is judged on the count in a 10-second slot (at the default window), not instantaneously; a burst has to accumulate to be flagged.
 - **`pow_failed` is a block.** With the shipped policy, a client with a buggy solver that presents proofs that do not verify is blocked for the block's TTL. Roll out in shadow mode and read the audit log first.
-- **Verified on Linux and Node 22 only** (22.23 here). Windows and macOS have not been run.
+- **Run on Linux with Node 22** (22.23 here) and, in CI, on Linux and Windows with Node 22 and 24 (the first CI run, 2026-12-08, passed). macOS has not been run. The PoW timings above come from one machine.
 
 ## Out of scope
 

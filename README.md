@@ -144,9 +144,10 @@ Each threat model lists its own known gaps.
 
 ## What has and has not been verified
 
-- **Verified** on Linux with Node 22.23 and pnpm 10.28: typecheck, lint, the unit, property and attack tests, and the range gate, including the strict gate, which a test runs.
-- **Not run:** the GitHub workflows in `.github/workflows/`. They trigger on pull requests and on pushes to `main`, and no run has happened. A test checks their structure; nothing has executed them. They also ask for Windows and Node 24, which have not been run by anyone.
-- **Calibrated on Linux and Node 22 only:** the range's latency limits, and the timings in the threat models (they come from one machine).
+- **Verified locally** on Linux with Node 22.23 and pnpm 10.28: typecheck, lint, the unit, property and attack tests, and the range gate, including the strict gate, which a test runs.
+- **Verified in CI, once** (the first run of the workflows, 2026-12-08): typecheck, lint and the full test suite on Ubuntu and Windows with Node 22 and Node 24, and the range gate on Ubuntu with Node 22. All passed. One run is one sample, so it says nothing about how often a time limit would fail on a busy shared runner.
+- **Not run:** macOS, and any Node version other than 22 and 24.
+- **Calibrated on Linux and Node 22 only:** the range's latency limits, and the timings in the threat models (they come from one machine). The range workflow is Linux-only for that reason, but the strict gate also runs inside the test suite, so the Windows jobs apply the same limits.
 - **Pinned loosely:** GitHub Actions are pinned to major versions, not commit SHAs.
 - The test suites contain one example credential, AWS's documented placeholder key, as a redaction fixture.
 
