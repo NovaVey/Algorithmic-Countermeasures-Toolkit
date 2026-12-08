@@ -20,7 +20,6 @@ import {
   javaHashCode,
   kindsOf,
   nestedArrays,
-  nestedObjects,
   objectOf,
   only,
   readyModule,

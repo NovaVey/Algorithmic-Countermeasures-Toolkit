@@ -1,6 +1,6 @@
 import { makeSignal, type CounterMeasureModule, type Decision, type Signal } from "@novavey/cm-contracts";
 import { describe, expect, it, vi } from "vitest";
-import { Engine, MemoryAuditSink, ModuleRegistry, verifyChain, type AuditSink } from "../src/index";
+import { Engine, MemoryAuditSink, ModuleRegistry, decide, verifyChain, type AuditSink } from "../src/index";
 import { T0, policyWith, sig } from "./helpers";
 
 interface Req {
@@ -266,7 +266,6 @@ describe("Engine", () => {
     engine.register({ module: stub("complexity", () => [emit("complexity", { kind: "regex_timeout", severity: "high", score: 1 })]), toCtx: (r) => r });
     await engine.evaluate({ n: 1 });
     const event = sink.events[0]!;
-    const { decide } = await import("../src/index");
     expect(decide(event.signals, policyWith(), { now: event.decision.ts })).toEqual(event.decision);
   });
 });
