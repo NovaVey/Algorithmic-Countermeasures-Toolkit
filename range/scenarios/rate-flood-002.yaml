@@ -1,0 +1,16 @@
+# The patient version: twice the sustainable rate (10 a second against 5) for two
+# minutes. Half the requests are served for as long as it lasts, which is what the
+# limit promises, but the refusals never stop either, and the module must not be
+# lulled by how polite each individual second looks.
+id: rate-flood-002
+title: Twice the sustainable rate, held for two minutes
+module_target: abuse
+technique: rate-abuse/volumetric-flood
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+setup: { endpoint: /ingest, config: default }
+attack:
+  - send: { path: /ingest, from: 203.0.113.51, body: { event: ping }, repeat: 1200, every_ms: 100 }
+expect:
+  caught_by: [abuse]
+  min_action: challenge

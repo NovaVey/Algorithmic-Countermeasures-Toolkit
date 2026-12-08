@@ -391,3 +391,64 @@ describe("cleaning up", () => {
     expect(disposed).toBe(1);
   });
 });
+
+describe("proof of work", () => {
+  const proof = { challenge: "the-challenge", nonce: "the-nonce" };
+
+  /** A module that records the proof each request carries, and can play the client of a proof-of-work exchange. */
+  function player(name: string, answer: (n: number) => typeof proof | undefined = () => proof): { module: RangeModule; asked: Array<{ from: string; at: number; mode: string }>; carried: unknown[] } {
+    const asked: Array<{ from: string; at: number; mode: string }> = [];
+    const carried: unknown[] = [];
+    const base = stub({ name, emit: (request) => (carried.push(request.pow), []) });
+    const module: RangeModule = {
+      ...base,
+      prove: ({ from, at, mode }) => {
+        asked.push({ from, at: at.getTime(), mode });
+        return answer(asked.length);
+      },
+    };
+    return { module, asked, carried };
+  }
+
+  it("sends a literal proof exactly as written, and none when the scenario gives none", async () => {
+    const scenario = attackScenario({ attack: [{ send: { pow: { challenge: "c", nonce: "n" } } }, { send: {} }] });
+    const seen: unknown[] = [];
+    await run(scenario, () => [stub({ name: "alpha", emit: (request) => (seen.push(request.pow), []) })]);
+    expect(seen).toEqual([{ challenge: "c", nonce: "n" }, undefined]);
+  });
+
+  it("asks a module that can play the client, as the sending client and at the request's own time", async () => {
+    const scenario = attackScenario({ attack: [{ send: { from: "198.51.100.{i}", pow: "solve", repeat: 2, every_ms: 1000 } }, { send: { from: "203.0.113.9", pow: "forge" } }] });
+    const alpha = player("alpha");
+    await run(scenario, () => [alpha.module]);
+    expect(alpha.asked).toEqual([
+      { from: "198.51.100.0", at: Date.UTC(2026, 0, 1), mode: "solve" },
+      { from: "198.51.100.1", at: Date.UTC(2026, 0, 1) + 1000, mode: "solve" },
+      { from: "203.0.113.9", at: Date.UTC(2026, 0, 1) + 2000, mode: "forge" },
+    ]);
+    expect(alpha.carried).toEqual([proof, proof, proof]);
+  });
+
+  it("sends the request without a proof when the module has nothing to present", async () => {
+    // Its challenge endpoint refused: the client has nothing to show, and says nothing.
+    const alpha = player("alpha", (n) => (n === 1 ? undefined : proof));
+    await run(attackScenario({ attack: [{ send: { pow: "solve", repeat: 2 } }] }), () => [alpha.module]);
+    expect(alpha.carried).toEqual([undefined, proof]);
+  });
+
+  it("takes the proof from the first module that has one", async () => {
+    const silent = player("alpha", () => undefined);
+    const helpful = player("beta");
+    await run(attackScenario({ attack: [{ send: { pow: "solve" } }] }), () => [silent.module, helpful.module]);
+    expect(silent.asked).toHaveLength(1);
+    expect(helpful.asked).toHaveLength(1);
+    expect(helpful.carried).toEqual([proof]);
+  });
+
+  it("refuses a scenario that asks for a mode when no module can play the client, instead of quietly sending nothing", async () => {
+    const scenario = attackScenario({ attack: [{ send: { pow: "solve" } }] });
+    await expect(run(scenario, () => [stub({ name: "alpha" })])).rejects.toThrow(/proof-of-work/);
+    // A literal needs no one to play the client.
+    await expect(run(attackScenario({ attack: [{ send: { pow: { challenge: "c", nonce: "n" } } }] }), () => [stub({ name: "alpha" })])).resolves.toBeDefined();
+  });
+});

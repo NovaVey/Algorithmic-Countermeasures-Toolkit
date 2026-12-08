@@ -17,6 +17,26 @@
       "result": "caught"
     },
     {
+      "technique": "defense-evasion/proof-of-work-forgery",
+      "module": "abuse",
+      "result": "caught"
+    },
+    {
+      "technique": "rate-abuse/burst-anomaly",
+      "module": "abuse",
+      "result": "caught"
+    },
+    {
+      "technique": "rate-abuse/identity-rotation",
+      "module": "abuse",
+      "result": "caught"
+    },
+    {
+      "technique": "rate-abuse/volumetric-flood",
+      "module": "abuse",
+      "result": "caught"
+    },
+    {
       "technique": "resource-exhaustion/content-length-mismatch",
       "module": "complexity",
       "result": "caught"

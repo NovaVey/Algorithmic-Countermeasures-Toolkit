@@ -1,0 +1,19 @@
+# Traffic that looks like a flood to a naive counter and is not: a page load that
+# fires 50 requests at once (inside the 60-request burst), a client that holds
+# exactly the sustained rate of 5 a second for a minute, and a crowd of 300
+# different addresses that each ask once.
+kind: benign
+id: rate-benign-001
+title: A page-load burst, a client at the sustained rate, and a crowd
+module_target: abuse
+technique: rate-abuse/volumetric-flood
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+setup: { endpoint: /ingest, config: default }
+traffic:
+  - send: { path: /ingest, from: 192.0.2.10, body: { event: page-load }, repeat: 50, every_ms: 5 }
+  - wait_ms: 60000
+  - send: { path: /ingest, from: 192.0.2.11, body: { event: poll }, repeat: 300, every_ms: 200 }
+  - send: { path: /ingest, from: "2001:db8:ff:{i}::1", body: { event: visit }, repeat: 300, every_ms: 10 }
+expect:
+  max_action: allow

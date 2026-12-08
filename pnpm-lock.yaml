@@ -51,6 +51,15 @@ importers:
         specifier: ^3.25.76
         version: 3.25.76
 
+  packages/mod-abuse:
+    dependencies:
+      '@novavey/cm-contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      zod:
+        specifier: ^3.25.76
+        version: 3.25.76
+
   packages/mod-complexity:
     dependencies:
       '@novavey/cm-contracts':
@@ -68,6 +77,9 @@ importers:
       '@novavey/cm-core':
         specifier: workspace:*
         version: link:../packages/core
+      '@novavey/cm-mod-abuse':
+        specifier: workspace:*
+        version: link:../packages/mod-abuse
       '@novavey/cm-mod-complexity':
         specifier: workspace:*
         version: link:../packages/mod-complexity

@@ -1,0 +1,17 @@
+# Five minutes at one request a second establish what is normal for this client.
+# Then it fires thirty requests in 600 milliseconds: well inside every bucket
+# (the burst allowance is 60), and still ten times anything it has done before.
+# Only the comparison with its own past can see it.
+id: burst-anomaly-001
+title: A quiet client suddenly fires thirty requests in under a second
+module_target: abuse
+technique: rate-abuse/burst-anomaly
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+setup: { endpoint: /ingest, config: default }
+attack:
+  - send: { path: /ingest, from: 198.51.100.20, body: { event: poll }, repeat: 300, every_ms: 1000 }
+  - send: { path: /ingest, from: 198.51.100.20, body: { event: burst }, repeat: 30, every_ms: 20 }
+expect:
+  caught_by: [abuse]
+  min_action: throttle

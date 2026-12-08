@@ -1,0 +1,16 @@
+# Per-address limits are trivial to walk around: use a new address for every
+# request. The thing the attacker cannot rotate is the account being attacked, so
+# the allowance on the principal is what stops this. (Every address here is in a
+# different /64, so the address bucket never sees the same client twice.)
+id: ip-rotation-001
+title: One account hammered from a new address on every request
+module_target: abuse
+technique: rate-abuse/identity-rotation
+taxonomy:
+  - { source: owasp-llm, id: LLM10 }
+setup: { endpoint: /ingest, config: default }
+attack:
+  - send: { path: /ingest, from: "2001:db8:{i}::1", principal: acct-victim, body: { login: attempt }, repeat: 500, every_ms: 10 }
+expect:
+  caught_by: [abuse]
+  min_action: challenge

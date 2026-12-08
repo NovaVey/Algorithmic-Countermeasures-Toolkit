@@ -44,6 +44,22 @@ const Path = z
 /** `{i}` is replaced by the request's 0-based position within its `repeat`. */
 const Templated = z.string().min(1).max(200);
 
+/**
+ * How the client answers a proof-of-work challenge. A mode has the range play
+ * the client against the module's own challenge endpoint (the module under test
+ * must be able to: see `RangeModule.prove`); a literal sends exactly what is written.
+ *
+ * - `solve`: ask for a challenge as this client, and solve it honestly.
+ * - `forge`: as `solve`, but with the challenge's signature altered first.
+ * - `replay`: present the proof this client last solved, again.
+ */
+export const POW_MODES = ["solve", "forge", "replay"] as const;
+export type PowMode = (typeof POW_MODES)[number];
+const Pow = z.union([
+  z.enum(POW_MODES),
+  z.object({ challenge: z.string().max(4_096), nonce: z.string().max(4_096) }).strict(),
+]);
+
 const Send = z
   .object({
     /** Defaults to `setup.endpoint`. */
@@ -61,6 +77,8 @@ const Send = z
     declared_length: z.number().int().nonnegative().optional(),
     /** CPU the host measured for this request so far, as a real host would report. */
     cpu_ms: z.number().nonnegative().optional(),
+    /** A proof of work the client sends with the request. */
+    pow: Pow.optional(),
     repeat: z.number().int().min(1).max(MAX_REQUESTS_PER_SCENARIO).default(1),
     /** Virtual time between consecutive requests, including the gap after the last one. */
     every_ms: z.number().int().nonnegative().max(3_600_000).default(0),
@@ -178,10 +196,25 @@ export function countRequests(scenario: Scenario): number {
   return stepsOf(scenario).reduce((total, step) => total + (step.send?.repeat ?? 0), 0);
 }
 
+/** How deep into the input the deepest complaint is: the further in, the closer the input came to being valid. */
+function reach(error: z.ZodError): number {
+  return error.issues.reduce((deepest, issue) => Math.max(deepest, issue.path.length), 0);
+}
+
+/**
+ * One line per problem. Zod reports a failed union as "Invalid input", which
+ * says nothing; the useful message is the one from the alternative the input
+ * came closest to matching (the first one, on a tie).
+ */
 function formatIssues(error: z.ZodError): string[] {
-  return error.issues.map((issue) => {
+  return error.issues.flatMap((issue): string[] => {
+    if (issue.code === "invalid_union") {
+      let closest: z.ZodError | undefined;
+      for (const candidate of issue.unionErrors) if (closest === undefined || reach(candidate) > reach(closest)) closest = candidate;
+      if (closest !== undefined) return formatIssues(closest);
+    }
     const where = issue.path.length > 0 ? issue.path.join(".") : "(root)";
-    return `${where}: ${issue.message}`;
+    return [`${where}: ${issue.message}`];
   });
 }
 

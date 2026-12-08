@@ -80,7 +80,14 @@ describe("the shipped suite, run for real", () => {
       const report = CoverageReport.parse(JSON.parse(await readFile(join(out, "report.json"), "utf8")));
       expect(report.uncovered).toEqual([]);
       expect(report.regressions).toEqual([]);
-      for (const cell of report.cells) expect(cell.result, `${cell.technique} / ${cell.module}`).toBe("caught");
+      // A cell is claimed when some scenario expects that module to stop that technique; the rest of the matrix is not_applicable.
+      const claimed = report.cells.filter((cell) => cell.result !== "not_applicable");
+      for (const cell of claimed) expect(cell.result, `${cell.technique} / ${cell.module}`).toBe("caught");
+      // Every module that ships is exercised, and every technique has a module that is expected to stop it.
+      expect(new Set(claimed.map((cell) => cell.module))).toEqual(new Set(["abuse", "complexity"]));
+      for (const technique of new Set(report.cells.map((cell) => cell.technique))) {
+        expect(claimed.some((cell) => cell.technique === technique), `${technique} is claimed by no module`).toBe(true);
+      }
     } finally {
       await rm(out, { recursive: true, force: true });
     }

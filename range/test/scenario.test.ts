@@ -187,3 +187,40 @@ describe("loadScenarioDir", () => {
     expect(await loadScenarioDir(dir)).toEqual([]);
   });
 });
+
+describe("proof of work in a send", () => {
+  const withPow = (pow: unknown): Record<string, unknown> => ({ ...base, attack: [{ send: { pow } }] });
+  const powOf = (raw: unknown): unknown => {
+    const scenario = parseScenario(raw);
+    if (scenario.kind !== "attack") throw new Error("attack expected");
+    return scenario.attack[0]?.send?.pow;
+  };
+
+  it.each(["solve", "forge", "replay"])("accepts the mode %s", (mode) => {
+    expect(powOf(withPow(mode))).toBe(mode);
+  });
+
+  it("accepts a literal challenge and nonce, to be sent exactly as written", () => {
+    expect(powOf(withPow({ challenge: "not-a-challenge", nonce: "42" }))).toEqual({ challenge: "not-a-challenge", nonce: "42" });
+  });
+
+  it("sends no proof unless the scenario says so", () => {
+    expect(powOf({ ...base, attack: [{ send: {} }] })).toBeUndefined();
+  });
+
+  it("rejects a mode it does not know", () => {
+    expect(rejection(withPow("steal"))).toContain("pow");
+  });
+
+  it("rejects a literal that is missing a field, has an extra one, or is not text", () => {
+    expect(rejection(withPow({ challenge: "c" }))).toContain("nonce");
+    expect(rejection(withPow({ nonce: "n" }))).toContain("challenge");
+    expect(rejection(withPow({ challenge: "c", nonce: "n", extra: 1 }))).toContain("extra");
+    expect(rejection(withPow({ challenge: 5, nonce: "n" }))).toContain("pow");
+  });
+
+  it("rejects a literal too long to be a scenario's business", () => {
+    expect(rejection(withPow({ challenge: "c".repeat(5_000), nonce: "n" }))).toContain("pow");
+    expect(rejection(withPow({ challenge: "c", nonce: "n".repeat(5_000) }))).toContain("pow");
+  });
+});

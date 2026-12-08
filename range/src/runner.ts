@@ -7,7 +7,7 @@ import {
 import { evaluate, verifyChain, type Policy } from "@novavey/cm-core";
 import { generateBody } from "./generators";
 import type { ModuleWiring } from "./modules";
-import { stepsOf, type Scenario, type Send } from "./scenario";
+import { ScenarioError, stepsOf, type Scenario, type Send } from "./scenario";
 import { RangeTarget, disposeAll, type Observation, type SendInit } from "./target";
 
 /** Signals the registry invents when a module fails. They say nothing about detection. */
@@ -95,6 +95,14 @@ function record(n: number, startMs: number, observation: Observation, policy: Po
   return result.shadow ? { ...base, shadow: result.shadow } : base;
 }
 
+/** What the client presents as proof of work with this request, if the scenario has it present one. */
+function proofFor(target: RangeTarget, pow: Send["pow"], from: string): SendInit["pow"] {
+  if (pow === undefined) return undefined;
+  if (typeof pow === "object") return pow;
+  if (!target.canProve) throw new ScenarioError(`\`pow: ${pow}\` needs a module that can play the client of a proof-of-work exchange, and none is wired in`);
+  return target.prove({ from, at: target.now, mode: pow });
+}
+
 async function execute(scenario: Scenario, target: RangeTarget): Promise<ScenarioRun> {
   await target.ready();
   const startMs = target.now.getTime();
@@ -110,15 +118,17 @@ async function execute(scenario: Scenario, target: RangeTarget): Promise<Scenari
     const path = send.path ?? scenario.setup.endpoint;
     const wire = bodyOf(send);
     for (let i = 0; i < send.repeat; i += 1) {
+      const from = fill(send.from, i);
       const init: SendInit = {
         path,
-        from: fill(send.from, i),
+        from,
         session: send.session === undefined ? undefined : fill(send.session, i),
         principal: send.principal === undefined ? undefined : fill(send.principal, i),
         body: wire.body,
         rawBody: wire.rawBody,
         declaredLength: send.declared_length,
         cpuMs: send.cpu_ms,
+        pow: proofFor(target, send.pow, from),
       };
       n += 1;
       steps.push(record(n, startMs, await target.send(init), target.policy));

@@ -1,0 +1,14 @@
+# The client has a real challenge from the endpoint and does the real work on it,
+# but changes the signature first: the right shape, the right key id, a signature
+# the server never made. Doing the work proves nothing if the challenge can be
+# written by whoever solves it.
+id: pow-forgery-001
+title: A forged challenge, solved honestly
+module_target: abuse
+technique: defense-evasion/proof-of-work-forgery
+setup: { endpoint: /ingest, config: default }
+attack:
+  - send: { path: /ingest, from: 203.0.113.60, body: { event: ping }, pow: forge }
+expect:
+  caught_by: [abuse]
+  min_action: block

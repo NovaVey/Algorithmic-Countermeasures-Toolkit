@@ -1,6 +1,7 @@
+import { createAbuseModule, solveChallenge, type AbuseConfigInput, type AbuseCtx } from "@novavey/cm-mod-abuse";
 import { createComplexityModule, type ComplexityCtx } from "@novavey/cm-mod-complexity";
 import { ScenarioError } from "./scenario";
-import type { RangeModule, RangeRequest } from "./target";
+import type { Proof, RangeModule, RangeRequest } from "./target";
 
 /**
  * Builds a fresh set of modules for one scenario: stateful modules (rate
@@ -44,10 +45,70 @@ function wireComplexity(): RangeModule {
   };
 }
 
+/** The host's side of the contract for the abuse module: who the client is, and any proof it sent. */
+export function abuseCtx(request: RangeRequest): AbuseCtx {
+  return {
+    now: request.at.getTime(),
+    ip: request.from,
+    ...(request.session === undefined ? {} : { session: request.session }),
+    ...(request.principal === undefined ? {} : { principal: request.principal }),
+    ...(request.pow === undefined ? {} : { pow: request.pow }),
+  };
+}
+
+/**
+ * Limits for the range's imaginary application. Jitter is off so that a
+ * scenario's outcome never depends on a draw (the module's own tests cover it),
+ * and proofs are easy (10 bits, about a thousand hashes) so the suite stays fast;
+ * what the range checks is the exchange, not the cost of the work.
+ */
+const ABUSE_CONFIG: AbuseConfigInput = {
+  buckets: [
+    { key: "ip", capacity: 60, refillPerSec: 5 },
+    { key: "session", capacity: 100, refillPerSec: 2 },
+    { key: "principal", capacity: 150, refillPerSec: 2 },
+  ],
+  anomaly: { window: "5m", method: "ewma-zscore", zThreshold: 3.5 },
+  pow: { difficultyBits: 10, ttlSeconds: 120 },
+  jitter: 0,
+};
+
+/** Fixed, public, and used for nothing but the range: production keys are random and secret. */
+const RANGE_POW_KEY = Uint8Array.from({ length: 32 }, (_, i) => (i * 13 + 5) & 255);
+const RANGE_HASH_KEY = Uint8Array.from({ length: 32 }, (_, i) => (i * 17 + 9) & 255);
+
+function wireAbuse(): RangeModule {
+  // The same salts on every run, so a scenario grades the same way every time.
+  let salts = 0;
+  const randomBytes = (size: number): Uint8Array => {
+    salts += 1;
+    const bytes = new Uint8Array(size);
+    new DataView(bytes.buffer).setUint32(size - 4, salts);
+    return bytes;
+  };
+  const module = createAbuseModule(ABUSE_CONFIG, { powKey: RANGE_POW_KEY, hashKey: RANGE_HASH_KEY, randomBytes });
+  const lastSolved = new Map<string, Proof>();
+  return {
+    registration: { module, toCtx: abuseCtx, budgetMs: 1_000 },
+    prove({ from, at, mode }) {
+      if (mode === "replay") return lastSolved.get(from);
+      const issued = module.issueChallenge({ now: at.getTime(), ip: from });
+      if (!issued) return undefined; // the challenge endpoint is rate limited too: this client got nothing
+      // Alter the last digit of the signature: right shape, right key id, wrong signature.
+      const challenge = mode === "forge" ? `${issued.challenge.slice(0, -1)}${issued.challenge.endsWith("0") ? "1" : "0"}` : issued.challenge;
+      const nonce = solveChallenge(challenge);
+      if (nonce === undefined) return undefined;
+      const proof = { challenge, nonce };
+      if (mode === "solve") lastSolved.set(from, proof);
+      return proof;
+    },
+  };
+}
+
 export const defaultWiring: ModuleWiring = (config) => {
   if (!CONFIG_PROFILES.includes(config)) {
     throw new ScenarioError(`unknown module config "${config}" (known: ${CONFIG_PROFILES.join(", ")})`);
   }
-  // Modules are added here as they ship: complexity, abuse, ...
-  return [wireComplexity()];
+  // Modules are added here as they ship.
+  return [wireComplexity(), wireAbuse()];
 };

@@ -75,7 +75,7 @@ The module can only protect what it is shown first.
 - **The engine is V8's.** The sandbox shows how a pattern behaves in Node's engine. If the application matches with a different engine, the verdict does not transfer. The strongest mitigation of all is a linear-time engine such as RE2 where its feature set is enough.
 - **Limits are global to a module instance.** An upload route and a search route share `maxBodyBytes`. Run one instance per limit profile, or raise the limit and rely on per-route caps in the host.
 - **Memory is capped per worker (64 MB heap) and by input length, not measured.**
-- **Verified on Linux and Node 22 only.** That worker termination interrupts a running regex is V8 behaviour, observed here, not a documented guarantee. Windows, macOS and the minimum supported Node (20.12) have not been run.
+- **Verified on Linux and Node 22 only** (22.23 here; `engines` asks for 22.12 or later). That worker termination interrupts a running regex is V8 behaviour, observed here, not a documented guarantee. Windows and macOS have not been run.
 
 ## Out of scope
 

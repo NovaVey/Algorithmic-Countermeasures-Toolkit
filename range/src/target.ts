@@ -1,5 +1,6 @@
 import { Engine, MemoryAuditSink, type EngineResult, type Policy, type Registration } from "@novavey/cm-core";
 import { workFor, type Work } from "./endpoints";
+import type { PowMode } from "./scenario";
 
 /** Every scenario starts at the same virtual instant, so reports never depend on the wall clock. */
 export const RANGE_START_MS = Date.UTC(2026, 0, 1);
@@ -23,15 +24,38 @@ export interface RangeRequest {
   declaredLength: number;
   /** CPU time the host measured for this request, if it reports one. */
   cpuMs?: number | undefined;
+  /** A proof of work the client sent with the request. */
+  pow?: Proof | undefined;
   /** What the endpoint will do with this request, for modules that vet work before it runs. */
   work: Work;
   /** A module's `mitigate` aborts the request through this when it blocks. */
   abort: AbortController;
 }
 
+/** What a client sends back for a proof-of-work challenge. Anything: the module must not trust its shape. */
+export interface Proof {
+  challenge: unknown;
+  nonce: unknown;
+}
+
+/** A client about to send a request, and what it should present as proof of work. */
+export interface ProofRequest {
+  from: string;
+  /** The virtual time of the request. */
+  at: Date;
+  mode: PowMode;
+}
+
 /** A module under test, together with how to wire and tear it down. */
 export interface RangeModule {
   registration: Registration<RangeRequest, unknown>;
+  /**
+   * Plays the client's side of a proof-of-work exchange for modules that have
+   * one: gets a challenge from the module's own endpoint and answers it as
+   * `mode` says. Undefined when the endpoint turned the client away, and so
+   * there is nothing to present.
+   */
+  prove?(request: ProofRequest): Proof | undefined;
   /**
    * Start workers and the like. The first request is not sent until this
    * resolves: a module that is still warming up would make the scenario measure
@@ -52,6 +76,7 @@ export interface SendInit {
   rawBody: string;
   declaredLength?: number | undefined;
   cpuMs?: number | undefined;
+  pow?: Proof | undefined;
 }
 
 export interface Observation {
@@ -98,6 +123,20 @@ export class RangeTarget {
     return this.engine.registry.names();
   }
 
+  /** Whether any module can play the client of a proof-of-work exchange. */
+  get canProve(): boolean {
+    return this.modules.some((module) => module.prove !== undefined);
+  }
+
+  /** The proof a client would present, from the first module that can produce one. */
+  prove(request: ProofRequest): Proof | undefined {
+    for (const module of this.modules) {
+      const proof = module.prove?.(request);
+      if (proof !== undefined) return proof;
+    }
+    return undefined;
+  }
+
   /** Wait for every module to be ready to serve. Rejects if any cannot start. */
   async ready(): Promise<void> {
     await Promise.all(this.modules.map(async (module) => module.ready?.()));
@@ -115,6 +154,7 @@ export class RangeTarget {
       rawBody: init.rawBody,
       declaredLength: init.declaredLength ?? Buffer.byteLength(init.rawBody),
       cpuMs: init.cpuMs,
+      pow: init.pow,
       work: workFor(init.path, init.body),
       abort,
     };
