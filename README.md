@@ -203,7 +203,7 @@ Each threat model lists its own known gaps.
 ## What has and has not been verified
 
 - **Verified locally** on Linux with Node 22.23 and pnpm 10.28: typecheck, lint, the unit, property and attack tests, and the range gate, including the strict gate, which a test runs.
-- **Verified in CI, once** (the first run of the workflows, 2026-12-08): typecheck, lint and the full test suite on Ubuntu and Windows with Node 22 and Node 24, and the range gate on Ubuntu with Node 22. All passed. One run is one sample, so it says nothing about how often a time limit would fail on a busy shared runner.
+- **Verified in CI** (typecheck, lint and the full test suite on Ubuntu and Windows with Node 22 and Node 24, and the range gate on Ubuntu with Node 22): both workflows had passed on all 22 runs as of 2026-12-09, from the first (2026-12-08) to the pull request that added `mod-agent`. That is 22 samples, not a measured failure rate, so it says little about how often a time limit would fail on a busy shared runner.
 - **Not run:** macOS, and any Node version other than 22 and 24.
 - **Never run:** `mod-agent` against the real taint broker, delegation chain or principal graph, and its prompt-injection classifier on real content. The classifier's false-positive rate is known only from a handful of hand-written benign scenarios and the tests' sample texts.
 - **Calibrated on Linux and Node 22 only:** the range's latency limits, and the timings in the threat models (they come from one machine). The range workflow is Linux-only for that reason, but the strict gate also runs inside the test suite, so the Windows jobs apply the same limits.

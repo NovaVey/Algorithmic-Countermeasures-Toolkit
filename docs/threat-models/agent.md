@@ -100,7 +100,7 @@ A **challenge** is how a decision asks a person: the host parks the call and ask
 - **A hung port is not cancelled.** A port that overruns its deadline is reported and left running. One that hangs on every call leaks a promise per call.
 - **Approval is the host's.** The module asks for a person; it does nothing about a person who approves everything they are shown, and an attacker who can cause many approval requests is attacking that person.
 - **Delegation tokens pass through.** The module hands the token to the verifier and never logs it, but what an adapter does with it is the adapter's.
-- **Run on Linux with Node 22** (22.23 here). CI (Linux and Windows, Node 22 and 24) has not yet run for this module. macOS has not been run.
+- **Run on Linux with Node 22** (22.23 here), and in CI on Linux and Windows with Node 22 and 24, where it passed on the module's pull request (2026-12-09). macOS has not been run.
 
 ## Out of scope
 
