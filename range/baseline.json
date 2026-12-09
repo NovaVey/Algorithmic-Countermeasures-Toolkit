@@ -2,6 +2,51 @@
   "schema": 1,
   "cells": [
     {
+      "technique": "agent-security/credential-forgery",
+      "module": "agent",
+      "result": "caught"
+    },
+    {
+      "technique": "agent-security/delegation-scope-escalation",
+      "module": "agent",
+      "result": "caught"
+    },
+    {
+      "technique": "agent-security/hidden-instruction-smuggling",
+      "module": "agent",
+      "result": "caught"
+    },
+    {
+      "technique": "agent-security/indirect-prompt-injection",
+      "module": "agent",
+      "result": "caught"
+    },
+    {
+      "technique": "agent-security/lethal-trifecta",
+      "module": "agent",
+      "result": "caught"
+    },
+    {
+      "technique": "agent-security/malformed-tool-call",
+      "module": "agent",
+      "result": "caught"
+    },
+    {
+      "technique": "agent-security/principal-impersonation",
+      "module": "agent",
+      "result": "caught"
+    },
+    {
+      "technique": "agent-security/stale-credential-use",
+      "module": "agent",
+      "result": "caught"
+    },
+    {
+      "technique": "agent-security/untrusted-input-to-privileged-tool",
+      "module": "agent",
+      "result": "caught"
+    },
+    {
       "technique": "algorithmic-complexity/json-depth-bomb",
       "module": "complexity",
       "result": "caught"

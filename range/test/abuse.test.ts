@@ -35,10 +35,10 @@ function traffic(...sends: Array<Record<string, unknown>>): Scenario {
 const actions = (run: ScenarioRun): string[] => run.steps.map((step) => step.action);
 
 describe("the abuse module in the range", () => {
-  it("is wired alongside the complexity module", () => {
+  it("is wired alongside the other modules", () => {
     const modules = defaultWiring("default");
     try {
-      expect(modules.map((module) => module.registration.module.name).sort()).toEqual(["abuse", "complexity"]);
+      expect(modules.map((module) => module.registration.module.name).sort()).toEqual(["abuse", "agent", "complexity"]);
     } finally {
       void disposeAll(modules);
     }

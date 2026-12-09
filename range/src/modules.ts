@@ -1,5 +1,13 @@
 import { createAbuseModule, solveChallenge, type AbuseConfigInput, type AbuseCtx } from "@novavey/cm-mod-abuse";
+import {
+  InMemoryDelegationVerifier,
+  InMemoryPrincipalDirectory,
+  StandInTaintGate,
+  createAgentModule,
+  type AgentCtx,
+} from "@novavey/cm-mod-agent";
 import { createComplexityModule, type ComplexityCtx } from "@novavey/cm-mod-complexity";
+import { AGENT_CREDENTIALS, AGENT_PRINCIPALS, toolCallFrom } from "./agent-platform";
 import { ScenarioError } from "./scenario";
 import type { Proof, RangeModule, RangeRequest } from "./target";
 
@@ -105,10 +113,35 @@ function wireAbuse(): RangeModule {
   };
 }
 
+/**
+ * The host's side of the contract for the agent module: the tool call the platform builds from what the agent
+ * runtime reported, and the two ways the host can act on a decision. A real host would park a call that needs a
+ * person and ask one; the range has no person to ask, so `requireApproval` does nothing and the decision is
+ * graded on what it says.
+ */
+export function agentCtx(request: RangeRequest): AgentCtx {
+  const call = toolCallFrom(request);
+  return {
+    now: request.at.getTime(),
+    ...(call === undefined ? {} : { call }),
+    deny: () => request.abort.abort(),
+    requireApproval: () => undefined,
+  };
+}
+
+function wireAgent(): RangeModule {
+  const module = createAgentModule({
+    taint: new StandInTaintGate(),
+    delegation: new InMemoryDelegationVerifier(AGENT_CREDENTIALS),
+    principals: new InMemoryPrincipalDirectory(AGENT_PRINCIPALS),
+  });
+  return { registration: { module, toCtx: agentCtx, budgetMs: 1_000 } };
+}
+
 export const defaultWiring: ModuleWiring = (config) => {
   if (!CONFIG_PROFILES.includes(config)) {
     throw new ScenarioError(`unknown module config "${config}" (known: ${CONFIG_PROFILES.join(", ")})`);
   }
   // Modules are added here as they ship.
-  return [wireComplexity(), wireAbuse()];
+  return [wireComplexity(), wireAbuse(), wireAgent()];
 };

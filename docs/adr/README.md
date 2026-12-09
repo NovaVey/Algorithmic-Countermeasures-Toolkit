@@ -11,5 +11,6 @@ Short records of decisions that shaped the code and that someone would otherwise
 | [0005](0005-policy-semantics-and-shadow-mode.md) | Policy semantics: the strictest rule wins, and shadow mode is per rule |
 | [0006](0006-abuse-state-is-per-process.md) | mod-abuse keeps its state in the process, and its challenges carry their own proof |
 | [0007](0007-zod-4.md) | zod 4, with packages still consumed as TypeScript source |
+| [0008](0008-mod-agent-ports.md) | mod-agent reaches the taint broker, the delegation chain and the principal graph through ports |
 
 Status line: `accepted`, `superseded by NNNN`, or `deprecated`. The date is when the record was written, not when the decision was first made in code.

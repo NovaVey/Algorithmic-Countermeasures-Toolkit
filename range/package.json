@@ -16,6 +16,7 @@
     "@novavey/cm-contracts": "workspace:*",
     "@novavey/cm-core": "workspace:*",
     "@novavey/cm-mod-abuse": "workspace:*",
+    "@novavey/cm-mod-agent": "workspace:*",
     "@novavey/cm-mod-complexity": "workspace:*",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"

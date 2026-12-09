@@ -1,0 +1,23 @@
+# A short-lived credential used throughout its life. The agent works for four minutes of virtual time with a
+# credential good for five, and every call is allowed: the expiry check must not fire early.
+kind: benign
+id: agent-benign-006
+title: A short-lived credential used inside its lifetime
+module_target: agent
+technique: agent-security/stale-credential-use
+taxonomy:
+  - { source: owasp-llm, id: LLM06 }
+setup: { endpoint: /tool-call, config: default }
+traffic:
+  - send:
+      body:
+        agent: agent-ops
+        tool: shell_exec
+        args: { cmd: uptime }
+        credential: { id: cred-short-lived, token: tok-short }
+        provenance:
+          - { source: user, trust: trusted, spanHash: h-operator }
+      repeat: 8
+      every_ms: 30000
+expect:
+  max_action: allow

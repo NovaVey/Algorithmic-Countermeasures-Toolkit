@@ -34,7 +34,7 @@ describe("/ingest and lookup", () => {
   });
 
   it("knows exactly its own endpoints", () => {
-    expect(ENDPOINT_PATHS).toEqual(["/ingest", "/search"]);
+    expect(ENDPOINT_PATHS).toEqual(["/ingest", "/search", "/tool-call"]);
     expect(isKnownEndpoint("/search")).toBe(true);
     for (const path of ["/nope", "", "__proto__", "constructor", "toString", "hasOwnProperty"]) {
       expect(isKnownEndpoint(path)).toBe(false);

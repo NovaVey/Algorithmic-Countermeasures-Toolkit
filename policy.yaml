@@ -8,7 +8,7 @@
 #   * Rules run in the policy `mode` unless they set their own: promote one rule to
 #     `enforce` once its shadow-mode false-positive rate is acceptable.
 #   * Unknown keys are errors, so a typo can't silently widen a rule.
-version: "2026-12-07.1"
+version: "2026-12-09.1"
 mode: shadow # shadow | enforce
 combine: max-weighted # max-weighted | sum-capped
 
@@ -40,6 +40,29 @@ rules:
   # Needs a raw score of 1.0 (0.8 weight x 1.0): sustained abuse, not a single burst.
   - id: abuse-persistent-challenge
     when: { module: abuse, score_gte: 0.8 }
+    then: challenge
+
+  # An agent that has read untrusted content and is about to act on it. The gate's own "block" is critical and
+  # is stopped by critical-block above; "approval required" is high, and a challenge is how a decision asks a person.
+  - id: agent-untrusted-approval-challenge
+    when: { module: agent, kind: untrusted_to_privileged, severity_gte: high }
+    then: challenge
+
+  # Authority the call does not have: no credential, a forged or expired one, the wrong tool, sink or host, an
+  # agent the directory does not allow. Not a judgement call.
+  - id: agent-scope-exceeded-block
+    when: { module: agent, kind: scope_exceeded }
+    then: block
+
+  # A call the module could not check, because it was malformed or a port failed, is not allowed (ADR 0002). A
+  # classifier that failed is a smaller doubt (medium): it is not selected here, and any-throttle slows it down.
+  - id: agent-call-unvettable-block
+    when: { module: agent, kind: call_unvettable, severity_gte: high }
+    then: block
+
+  # Text that reads like an attempt to take over the model: several different kinds of sign, not one.
+  - id: agent-injection-challenge
+    when: { module: agent, kind: injection_suspected, score_gte: 0.8 }
     then: challenge
 
   - id: any-throttle

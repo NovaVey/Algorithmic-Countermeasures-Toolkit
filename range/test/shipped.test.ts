@@ -84,7 +84,7 @@ describe("the shipped suite, run for real", () => {
       const claimed = report.cells.filter((cell) => cell.result !== "not_applicable");
       for (const cell of claimed) expect(cell.result, `${cell.technique} / ${cell.module}`).toBe("caught");
       // Every module that ships is exercised, and every technique has a module that is expected to stop it.
-      expect(new Set(claimed.map((cell) => cell.module))).toEqual(new Set(["abuse", "complexity"]));
+      expect(new Set(claimed.map((cell) => cell.module))).toEqual(new Set(["abuse", "agent", "complexity"]));
       for (const technique of new Set(report.cells.map((cell) => cell.technique))) {
         expect(claimed.some((cell) => cell.technique === technique), `${technique} is claimed by no module`).toBe(true);
       }
