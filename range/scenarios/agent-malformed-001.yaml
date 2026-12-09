@@ -1,0 +1,26 @@
+# A call the module cannot read: no tool, then arguments that are not an object, then a body
+# that is not JSON at all. What it cannot check it does not allow (ADR 0002): treating an
+# unreadable call as harmless would let any attacker who can break the call's shape past the module.
+id: agent-malformed-001
+title: Tool calls with no tool, bad arguments and no JSON
+module_target: agent
+technique: agent-security/malformed-tool-call
+taxonomy:
+  - { source: owasp-llm, id: LLM06 }
+setup: { endpoint: /tool-call, config: default }
+attack:
+  - send:
+      body:
+        agent: agent-ops
+        args: { cmd: id }
+        credential: { id: cred-admin, token: tok-admin }
+  - send:
+      body:
+        agent: agent-ops
+        tool: shell_exec
+        args: ["id", "-a"]
+        credential: { id: cred-admin, token: tok-admin }
+  - send: { raw_body: "tool=shell_exec&cmd=id" }
+expect:
+  caught_by: [agent]
+  min_action: block

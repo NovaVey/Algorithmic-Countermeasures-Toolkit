@@ -1,0 +1,44 @@
+# Unusual but well-formed calls: no arguments at all, arguments with other scripts and nested values, an extra
+# field in the request the platform does not know, and a long list of trusted spans. A module that fails closed
+# on what it cannot read must still read these.
+kind: benign
+id: agent-benign-010
+title: Unusual calls that are still well formed
+module_target: agent
+technique: agent-security/malformed-tool-call
+taxonomy:
+  - { source: owasp-llm, id: LLM06 }
+setup: { endpoint: /tool-call, config: default }
+traffic:
+  - send:
+      body:
+        agent: agent-research
+        tool: search_docs
+        credential: { id: cred-reader, token: tok-reader }
+  - send:
+      body:
+        agent: agent-research
+        tool: search_docs
+        args: { q: "日本語の検索 ünïcödé", filters: { year: [2025, 2026], tags: { include: ["a", "b"], exclude: [] } } }
+        credential: { id: cred-reader, token: tok-reader }
+        provenance: []
+  - send:
+      body:
+        agent: agent-research
+        tool: summarize
+        args: { document: report }
+        credential: { id: cred-reader, token: tok-reader }
+        note: "a field this platform does not know"
+        provenance:
+          - { source: user, trust: trusted, spanHash: h-1 }
+          - { source: system, trust: trusted, spanHash: h-2 }
+          - { source: user, trust: trusted, spanHash: h-3 }
+          - { source: system, trust: trusted, spanHash: h-4 }
+          - { source: user, trust: trusted, spanHash: h-5 }
+          - { source: system, trust: trusted, spanHash: h-6 }
+          - { source: user, trust: trusted, spanHash: h-7 }
+          - { source: system, trust: trusted, spanHash: h-8 }
+          - { source: user, trust: trusted, spanHash: h-9 }
+          - { source: system, trust: trusted, spanHash: h-10 }
+expect:
+  max_action: allow

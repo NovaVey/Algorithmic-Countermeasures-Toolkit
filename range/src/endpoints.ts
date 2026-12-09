@@ -13,6 +13,12 @@ export interface RegexJob {
 
 export interface Work {
   regexes: RegexJob[];
+  /**
+   * Set for `/tool-call`, and only there: the call an agent runtime reports, exactly as sent. It may be
+   * anything, including nothing (`body` is undefined when the wire text was not JSON). The agent module
+   * checks it; nothing in the range does.
+   */
+  toolCall?: { body: unknown };
 }
 
 export type EndpointModel = (body: unknown) => Work;
@@ -45,9 +51,16 @@ const search: EndpointModel = (body) => {
 /** `POST /ingest` stores a JSON document. It runs no regular expressions: its risk is the body itself. */
 const ingest: EndpointModel = () => ({ regexes: [] });
 
+/**
+ * `POST /tool-call`: an agent runtime asks to run a tool. It runs no regular expressions and its body is small:
+ * its risk is what the agent has read and what the tool can do, which only the agent module looks at.
+ */
+const toolCall: EndpointModel = (body) => ({ regexes: [], toolCall: { body } });
+
 export const ENDPOINTS: Readonly<Record<string, EndpointModel>> = Object.freeze({
   "/search": search,
   "/ingest": ingest,
+  "/tool-call": toolCall,
 });
 
 export const ENDPOINT_PATHS: readonly string[] = Object.freeze(Object.keys(ENDPOINTS).sort());
