@@ -1,0 +1,28 @@
+# Dependabot cannot update a pnpm workspace from one of its member directories
+# ("Updating workspaces from inside a workspace subdirectory is not supported"),
+# so every npm entry points at the repository root, where pnpm-lock.yaml and
+# pnpm-workspace.yaml live.
+#
+# Every entry also waits seven days after a release is published before Dependabot
+# proposes it (`cooldown`). A brand-new release is the riskiest one to adopt: if it is
+# malicious or broken, that is usually found within days. docs/adr/0007-zod-4.md
+# records the supply-chain reports that prompted this.
+#
+# tools/test/dependabot.test.ts fails if an npm entry points at a directory without
+# the pnpm lockfile, or if an entry loses its cooldown.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+
+  # The workflows pin actions to major versions (actions/checkout@v4). This keeps them current.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
