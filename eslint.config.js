@@ -35,6 +35,16 @@ const CLIMBS_OUT = {
   message: "Do not reach into another package by relative path. Packages are flat: ../ is as far up as an import may go.",
 };
 
+/**
+ * The systems mod-agent wraps. It reaches them through ports (docs/adr/0008-mod-agent-ports.md), so it can be
+ * tested without them and an adapter can be swapped; an adapter lives outside the package.
+ */
+const SIBLING_SYSTEMS = {
+  regex: "^(?:taint-tracked-tool-broker|principal-graph|@adc/)",
+  message:
+    "mod-agent reaches the taint broker, the delegation chain and the principal graph through ports (docs/adr/0008-mod-agent-ports.md). Write an adapter outside this package instead of importing them.",
+};
+
 /** The ways of loading code that a static import check cannot see. */
 const HIDDEN_LOADING = [
   { selector: "ImportExpression", message: "Dynamic import() hides dependencies from the boundary check. Use a static import." },
@@ -91,6 +101,14 @@ export default tseslint.config(
     files: ["packages/mod-*/**/*.ts"],
     rules: {
       ...restrictImports([NOT_CONTRACTS, CLIMBS_OUT]),
+      "no-restricted-syntax": ["error", ...HIDDEN_LOADING],
+    },
+  },
+  // A later block replaces an earlier one's options, so this one repeats the rules above and adds its own.
+  {
+    files: ["packages/mod-agent/**/*.ts"],
+    rules: {
+      ...restrictImports([NOT_CONTRACTS, CLIMBS_OUT, SIBLING_SYSTEMS]),
       "no-restricted-syntax": ["error", ...HIDDEN_LOADING],
     },
   },

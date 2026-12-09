@@ -60,6 +60,15 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
+  packages/mod-agent:
+    dependencies:
+      '@novavey/cm-contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
   packages/mod-complexity:
     dependencies:
       '@novavey/cm-contracts':
@@ -80,6 +89,9 @@ importers:
       '@novavey/cm-mod-abuse':
         specifier: workspace:*
         version: link:../packages/mod-abuse
+      '@novavey/cm-mod-agent':
+        specifier: workspace:*
+        version: link:../packages/mod-agent
       '@novavey/cm-mod-complexity':
         specifier: workspace:*
         version: link:../packages/mod-complexity

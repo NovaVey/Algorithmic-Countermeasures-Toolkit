@@ -64,6 +64,22 @@ describe("a module may import contracts and nothing else from this repo", () => 
     expect(await violations("packages/mod-abuse/src/example.ts", 'import { makeSignal } from "@novavey/cm-contracts"; void makeSignal;')).toEqual([]);
   });
 
+  it("holds for the agent module too, and keeps it from importing the systems it wraps", async () => {
+    const where = "packages/mod-agent/src/example.ts";
+    expect(await violations(where, 'import { createAbuseModule } from "@novavey/cm-mod-abuse";')).not.toEqual([]);
+    expect(await violations(where, 'import { Engine } from "@novavey/cm-core";')).not.toEqual([]);
+    expect(await violations("packages/mod-agent/test/example.test.ts", 'import { runCli } from "@novavey/cm-range";')).not.toEqual([]);
+    expect(await violations(where, 'import { makeSignal } from "@novavey/cm-contracts"; void makeSignal;')).toEqual([]);
+    expect(await violations(where, 'import { z } from "zod"; void z;')).toEqual([]);
+    for (const name of ["taint-tracked-tool-broker", "@adc/core", "@adc/broker", "principal-graph", "@novavey/contracts"]) {
+      expect(await violations(where, `import { thing } from "${name}"; void thing;`), name).not.toEqual([]);
+    }
+    // The ways of loading code that the import check cannot see are closed here too.
+    expect(await violations(where, 'const broker = await import("taint-tracked-tool-broker");')).not.toEqual([]);
+    // The tests are held to it as well as the source.
+    expect(await violations("packages/mod-agent/test/example.test.ts", 'import { createBroker } from "taint-tracked-tool-broker"; void createBroker;')).not.toEqual([]);
+  });
+
   it("applies to every package named mod-*, including ones that do not exist yet", async () => {
     expect(await violations("packages/mod-anything-new/src/index.ts", 'import { Engine } from "@novavey/cm-core";')).not.toEqual([]);
   });
@@ -88,7 +104,7 @@ describe("the lower layers", () => {
 
   it("the range may import every package, but only through its entry point", async () => {
     const where = "range/src/example.ts";
-    for (const name of ["cm-contracts", "cm-core", "cm-mod-complexity", "cm-mod-abuse"]) {
+    for (const name of ["cm-contracts", "cm-core", "cm-mod-complexity", "cm-mod-abuse", "cm-mod-agent"]) {
       expect(await violations(where, `import { thing } from "@novavey/${name}"; void thing;`), name).toEqual([]);
     }
     expect(await violations(where, 'import { thing } from "@novavey/cm-core/src/engine"; void thing;')).not.toEqual([]);

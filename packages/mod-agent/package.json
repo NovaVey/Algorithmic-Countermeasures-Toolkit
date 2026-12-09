@@ -1,0 +1,14 @@
+{
+  "name": "@novavey/cm-mod-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Agent countermeasures: vets a pending tool call for untrusted-to-privileged flows, delegation and principal violations, and prompt injection, through ports over the taint broker, the delegation chain and the principal graph.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@novavey/cm-contracts": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}
