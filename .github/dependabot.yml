@@ -1,0 +1,16 @@
+# Dependabot cannot update a pnpm workspace from one of its member directories
+# ("Updating workspaces from inside a workspace subdirectory is not supported"),
+# so every npm entry points at the repository root, where pnpm-lock.yaml and
+# pnpm-workspace.yaml live. tools/test/dependabot.test.ts fails if one does not.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
+  # The workflows pin actions to major versions (actions/checkout@v4). This keeps them current.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
