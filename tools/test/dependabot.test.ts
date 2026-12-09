@@ -14,11 +14,17 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
+// How long a release must have been public before Dependabot proposes it. The most it accepts is 90 days
+// (its published schema). The least this repository will accept is a week: see docs/adr/0007-zod-4.md.
+const COOLDOWN_MIN_DAYS = 7;
+const COOLDOWN_MAX_DAYS = 90;
+
 interface Update {
   "package-ecosystem": string;
   directory?: string;
   directories?: string[];
   schedule?: { interval?: string };
+  cooldown?: { "default-days"?: number };
 }
 interface Config {
   version: number;
@@ -39,6 +45,17 @@ describe("dependabot.yml", () => {
     expect(updates.length).toBeGreaterThan(0);
     for (const update of updates) {
       expect(update.schedule?.interval, update["package-ecosystem"]).toMatch(/^(daily|weekly|monthly|quarterly|semiannually|yearly|cron)$/);
+    }
+  });
+
+  it("makes every entry wait before it proposes a release that was only just published", async () => {
+    for (const update of (await config()).updates) {
+      const days = update.cooldown?.["default-days"];
+      const label = `${update["package-ecosystem"]} cooldown.default-days`;
+      expect(typeof days, label).toBe("number");
+      expect(Number.isInteger(days), label).toBe(true);
+      expect(days as number, label).toBeGreaterThanOrEqual(COOLDOWN_MIN_DAYS);
+      expect(days as number, label).toBeLessThanOrEqual(COOLDOWN_MAX_DAYS);
     }
   });
 
