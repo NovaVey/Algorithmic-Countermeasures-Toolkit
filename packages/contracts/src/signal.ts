@@ -34,7 +34,7 @@ export const Signal = z.object({
   subject: Subject,
   score: z.number().min(0).max(1), // the module's confidence
   severity: Severity,
-  evidence: z.record(z.unknown()).default({}),
+  evidence: z.record(z.string(), z.unknown()).default({}),
   ts: z.string().datetime(),
 });
 export type Signal = z.infer<typeof Signal>;

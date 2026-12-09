@@ -39,7 +39,7 @@ export type TaxonomyRef = z.infer<typeof TaxonomyRef>;
 const Path = z
   .string()
   .regex(/^\/[A-Za-z0-9/_-]*$/, "expected a path such as /search")
-  .refine(isKnownEndpoint, (path) => ({ message: `unknown endpoint "${path}" (known: ${ENDPOINT_PATHS.join(", ")})` }));
+  .refine(isKnownEndpoint, { error: (issue) => `unknown endpoint "${String(issue.input)}" (known: ${ENDPOINT_PATHS.join(", ")})` });
 
 /** `{i}` is replaced by the request's 0-based position within its `repeat`. */
 const Templated = z.string().min(1).max(200);
@@ -175,7 +175,7 @@ export const BenignScenario = z
         max_action: Action.default("allow"),
       })
       .strict()
-      .default({}),
+      .prefault({}),
   })
   .strict();
 export type BenignScenario = z.infer<typeof BenignScenario>;
@@ -196,24 +196,28 @@ export function countRequests(scenario: Scenario): number {
   return stepsOf(scenario).reduce((total, step) => total + (step.send?.repeat ?? 0), 0);
 }
 
+type Issue = z.core.$ZodIssue;
+
 /** How deep into the input the deepest complaint is: the further in, the closer the input came to being valid. */
-function reach(error: z.ZodError): number {
-  return error.issues.reduce((deepest, issue) => Math.max(deepest, issue.path.length), 0);
+function reach(issues: readonly Issue[]): number {
+  return issues.reduce((deepest, issue) => Math.max(deepest, issue.path.length), 0);
 }
 
 /**
  * One line per problem. Zod reports a failed union as "Invalid input", which
  * says nothing; the useful message is the one from the alternative the input
- * came closest to matching (the first one, on a tie).
+ * came closest to matching (the first one, on a tie). The alternatives' paths
+ * start at the union, so `prefix` carries the path down to it.
  */
-function formatIssues(error: z.ZodError): string[] {
-  return error.issues.flatMap((issue): string[] => {
+function formatIssues(issues: readonly Issue[], prefix: readonly PropertyKey[] = []): string[] {
+  return issues.flatMap((issue): string[] => {
+    const path = [...prefix, ...issue.path];
     if (issue.code === "invalid_union") {
-      let closest: z.ZodError | undefined;
-      for (const candidate of issue.unionErrors) if (closest === undefined || reach(candidate) > reach(closest)) closest = candidate;
-      if (closest !== undefined) return formatIssues(closest);
+      let closest: readonly Issue[] | undefined;
+      for (const candidate of issue.errors) if (closest === undefined || reach(candidate) > reach(closest)) closest = candidate;
+      if (closest !== undefined) return formatIssues(closest, path);
     }
-    const where = issue.path.length > 0 ? issue.path.join(".") : "(root)";
+    const where = path.length > 0 ? path.map(String).join(".") : "(root)";
     return [`${where}: ${issue.message}`];
   });
 }
@@ -226,7 +230,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function parseScenario(raw: unknown, source = "scenario"): Scenario {
   const input = isRecord(raw) && raw.kind === undefined ? { ...raw, kind: "attack" } : raw;
   const parsed = Scenario.safeParse(input);
-  if (!parsed.success) throw new ScenarioError(`${source}: invalid scenario`, formatIssues(parsed.error));
+  if (!parsed.success) throw new ScenarioError(`${source}: invalid scenario`, formatIssues(parsed.error.issues));
   const requests = countRequests(parsed.data);
   if (requests > MAX_REQUESTS_PER_SCENARIO) {
     throw new ScenarioError(`${source}: invalid scenario`, [`sends ${requests} requests (limit ${MAX_REQUESTS_PER_SCENARIO})`]);

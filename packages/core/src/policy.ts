@@ -48,7 +48,7 @@ const Ttl = z
     block: z.number().int().nonnegative().default(300),
   })
   .strict()
-  .default({});
+  .prefault({});
 
 const PolicyInput = z
   .object({
@@ -62,7 +62,7 @@ const PolicyInput = z
     // supported: deny-by-default needs allow-list semantics, and a non-allow floor would let a
     // shadow rule lower the effective action. Add it deliberately if it is ever needed.
     default: z
-      .literal("allow", { errorMap: () => ({ message: 'only "allow" is supported (deny-by-default is not implemented)' }) })
+      .literal("allow", { error: 'only "allow" is supported (deny-by-default is not implemented)' })
       .default("allow"),
     ttl: Ttl,
   })
