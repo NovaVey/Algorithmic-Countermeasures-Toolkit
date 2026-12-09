@@ -19,7 +19,7 @@ updates:
     cooldown:
       default-days: 7
 
-  # The workflows pin actions to major versions (actions/checkout@v4). This keeps them current.
+  # The workflows pin each action to a major version tag. This keeps those tags current.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
