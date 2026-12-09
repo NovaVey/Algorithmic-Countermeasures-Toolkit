@@ -1,6 +1,6 @@
 # 0004. zod 3, and packages that are consumed as TypeScript source
 
-Status: accepted (recorded 2026-12-08)
+Status: superseded by [0007](0007-zod-4.md) (recorded 2026-12-08). The decision to consume packages as TypeScript source is restated there and still stands.
 
 ## Context
 

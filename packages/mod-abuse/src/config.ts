@@ -61,7 +61,7 @@ export const AbuseConfig = z
         minRequests: z.number().int().min(1).default(10),
       })
       .strict()
-      .default({}),
+      .prefault({}),
     pow: z
       .object({
         /** Leading zero bits the solution must have: 2^bits hashes of work, on average. */
@@ -80,7 +80,7 @@ export const AbuseConfig = z
         issueRefillPerSec: z.number().positive().default(0.05),
       })
       .strict()
-      .default({}),
+      .prefault({}),
     /** Thresholds are randomised by up to this fraction per subject, so the exact limit cannot be probed out. */
     jitter: z.number().min(0).max(0.5).default(0.1),
     /** How quickly a client's recent refusals are forgotten. */
